@@ -35,10 +35,7 @@ ResponseBody _jsonBody(Object data, int statusCode) {
 
 Dio _mockDio(Future<ResponseBody> Function(RequestOptions options) handler) {
   final dio = Dio(
-    BaseOptions(
-      baseUrl: LilycoConfig.apiBaseUrl,
-      validateStatus: (_) => true,
-    ),
+    BaseOptions(baseUrl: LilycoConfig.apiBaseUrl, validateStatus: (_) => true),
   );
   dio.httpClientAdapter = _StubAdapter(handler);
   return dio;
@@ -48,7 +45,8 @@ void main() {
   group('LilycoModels', () {
     test('picks highest-remaining active subscription line', () {
       final now = DateTime.utc(2026, 12, 25);
-      final futureEpoch = DateTime.utc(2027, 2, 1).millisecondsSinceEpoch ~/ 1000;
+      final futureEpoch =
+          DateTime.utc(2027, 2, 1).millisecondsSinceEpoch ~/ 1000;
       final pastEpoch = DateTime.utc(2026, 1, 1).millisecondsSinceEpoch ~/ 1000;
       final profile = LilycoProfile.fromApiJson({
         'user': {
@@ -147,7 +145,10 @@ void main() {
       expect(formatTrafficBytes(150 * 1073741824), '150 GB');
       expect(formatExpireDate(0, zh: true), '未设置');
       expect(formatExpireDate(0, zh: false), 'N/A');
-      expect(formatExpireDate(1798761600, zh: true), matches(r'^\d{4}-\d{2}-\d{2}$'));
+      expect(
+        formatExpireDate(1798761600, zh: true),
+        matches(r'^\d{4}-\d{2}-\d{2}$'),
+      );
     });
 
     test('provides Chinese and English copy', () {
@@ -173,7 +174,10 @@ void main() {
           }, 200);
         }),
       );
-      final result = await api.login(account: 'lilyco42', password: 'secret123');
+      final result = await api.login(
+        account: 'lilyco42',
+        password: 'secret123',
+      );
       expect(result.sessionToken, 'ls2.test_token');
       expect(result.username, 'lilyco42');
     });
@@ -249,7 +253,9 @@ void main() {
       );
       expect(
         () => unauthApi.fetchProfile('bad'),
-        throwsA(isA<LilycoApiException>().having((e) => e.statusCode, 'status', 401)),
+        throwsA(
+          isA<LilycoApiException>().having((e) => e.statusCode, 'status', 401),
+        ),
       );
 
       final timeoutApi = LilycoApi(
@@ -262,7 +268,9 @@ void main() {
       );
       expect(
         () => timeoutApi.fetchProfile('any'),
-        throwsA(isA<LilycoApiException>().having((e) => e.code, 'code', 'E_NETWORK')),
+        throwsA(
+          isA<LilycoApiException>().having((e) => e.code, 'code', 'E_NETWORK'),
+        ),
       );
     });
   });

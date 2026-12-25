@@ -148,9 +148,7 @@ class _LilycoAuthViewState extends ConsumerState<LilycoAuthView> {
               color: colors.onSurfaceVariant,
             ),
             suffixIcon: IconButton(
-              tooltip: _obscurePassword
-                  ? copy.showPassword
-                  : copy.hidePassword,
+              tooltip: _obscurePassword ? copy.showPassword : copy.hidePassword,
               onPressed: () {
                 setState(() => _obscurePassword = !_obscurePassword);
               },

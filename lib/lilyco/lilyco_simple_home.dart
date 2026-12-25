@@ -321,7 +321,10 @@ class _RouteCard extends StatelessWidget {
                 ],
               ),
             ),
-            OutlinedButton(onPressed: onOpenNodes, child: Text(copy.switchNode)),
+            OutlinedButton(
+              onPressed: onOpenNodes,
+              child: Text(copy.switchNode),
+            ),
           ],
         ),
       ),

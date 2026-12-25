@@ -208,51 +208,57 @@ void main() {
     expect(find.byType(LilycoAuthView), findsOneWidget);
   });
 
-  test('LilycoController hydrates cached profile, toggles mode, logs out', () async {
-    final cached = const LilycoProfile(
-      username: 'cached_user',
-      email: 'c@example.com',
-      planName: 'Go',
-      usedBytes: 1024,
-      totalBytes: 10240,
-      expireAt: 0,
-      subPath: '',
-    ).toJson();
-    SharedPreferences.setMockInitialValues({
-      LilycoConfig.prefsTokenKey: 'ls2.cached',
-      LilycoConfig.prefsSimpleModeKey: false,
-      LilycoConfig.prefsProfileCacheKey: json.encode(cached),
-    });
+  test(
+    'LilycoController hydrates cached profile, toggles mode, logs out',
+    () async {
+      final cached = const LilycoProfile(
+        username: 'cached_user',
+        email: 'c@example.com',
+        planName: 'Go',
+        usedBytes: 1024,
+        totalBytes: 10240,
+        expireAt: 0,
+        subPath: '',
+      ).toJson();
+      SharedPreferences.setMockInitialValues({
+        LilycoConfig.prefsTokenKey: 'ls2.cached',
+        LilycoConfig.prefsSimpleModeKey: false,
+        LilycoConfig.prefsProfileCacheKey: json.encode(cached),
+      });
 
-    final container = ProviderContainer(
-      overrides: [
-        lilycoApiProvider.overrideWithValue(
-          _stubApi((_) async => _json({'ok': false, 'message': 'err'}, 500)),
-        ),
-        isStartProvider.overrideWithBuild((_, _) => false),
-      ],
-    );
-    addTearDown(container.dispose);
+      final container = ProviderContainer(
+        overrides: [
+          lilycoApiProvider.overrideWithValue(
+            _stubApi((_) async => _json({'ok': false, 'message': 'err'}, 500)),
+          ),
+          isStartProvider.overrideWithBuild((_, _) => false),
+        ],
+      );
+      addTearDown(container.dispose);
 
-    final notifier = container.read(lilycoControllerProvider.notifier);
-    await notifier.hydrate();
-    final afterHydrate = container.read(lilycoControllerProvider);
-    expect(afterHydrate.initialized, isTrue);
-    expect(afterHydrate.simpleMode, isFalse);
-    expect(afterHydrate.sessionToken, 'ls2.cached');
-    expect(afterHydrate.profile?.username, 'cached_user');
+      final notifier = container.read(lilycoControllerProvider.notifier);
+      await notifier.hydrate();
+      final afterHydrate = container.read(lilycoControllerProvider);
+      expect(afterHydrate.initialized, isTrue);
+      expect(afterHydrate.simpleMode, isFalse);
+      expect(afterHydrate.sessionToken, 'ls2.cached');
+      expect(afterHydrate.profile?.username, 'cached_user');
 
-    await notifier.setSimpleMode(true);
-    expect(container.read(lilycoControllerProvider).simpleMode, isTrue);
+      await notifier.setSimpleMode(true);
+      expect(container.read(lilycoControllerProvider).simpleMode, isTrue);
 
-    final okLogin = await notifier.login(account: 'a', password: 'wrongpassword');
-    expect(okLogin, isFalse);
-    expect(container.read(lilycoControllerProvider).error, 'err');
+      final okLogin = await notifier.login(
+        account: 'a',
+        password: 'wrongpassword',
+      );
+      expect(okLogin, isFalse);
+      expect(container.read(lilycoControllerProvider).error, 'err');
 
-    notifier.clearMessages();
-    expect(container.read(lilycoControllerProvider).error, isNull);
+      notifier.clearMessages();
+      expect(container.read(lilycoControllerProvider).error, isNull);
 
-    await notifier.logout();
-    expect(container.read(lilycoControllerProvider).isLoggedIn, isFalse);
-  });
+      await notifier.logout();
+      expect(container.read(lilycoControllerProvider).isLoggedIn, isFalse);
+    },
+  );
 }

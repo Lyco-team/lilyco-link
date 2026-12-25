@@ -293,13 +293,13 @@ class LilycoController extends Notifier<LilycoSessionState> {
   }) async {
     final profiles = ref.read(profilesProvider);
     final existing = _findManagedProfile(profiles, primaryUrl, fallbackUrl);
-    final target = (existing ?? Profile.normal(
-      label: LilycoConfig.managedProfileLabel,
-      url: primaryUrl,
-    )).copyWith(
-      label: LilycoConfig.managedProfileLabel,
-      url: primaryUrl,
-    );
+    final target =
+        (existing ??
+                Profile.normal(
+                  label: LilycoConfig.managedProfileLabel,
+                  url: primaryUrl,
+                ))
+            .copyWith(label: LilycoConfig.managedProfileLabel, url: primaryUrl);
     if (activate || ref.read(currentProfileIdProvider) == null) {
       ref.read(currentProfileIdProvider.notifier).value = target.id;
     }

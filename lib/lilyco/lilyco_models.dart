@@ -70,8 +70,7 @@ class LilycoSubscriptionLine {
   final String path;
   final String? orderSuffix;
 
-  int get remainingBytes =>
-      totalBytes > usedBytes ? totalBytes - usedBytes : 0;
+  int get remainingBytes => totalBytes > usedBytes ? totalBytes - usedBytes : 0;
 
   bool isExpiredAt(DateTime now) =>
       expiresAt > 0 && expiresAt * 1000 < now.millisecondsSinceEpoch;
