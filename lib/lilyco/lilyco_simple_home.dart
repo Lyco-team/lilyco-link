@@ -345,6 +345,45 @@ class _PlanCard extends StatelessWidget {
   final bool syncing;
   final VoidCallback onRefresh;
 
+  Widget _buildActions(bool hasPlan) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (!hasPlan)
+          FilledButton(
+            onPressed: () {
+              unawaited(dialogs.openUrl(LilycoConfig.plansUrl));
+            },
+            child: Text(copy.activatePlan),
+          )
+        else
+          OutlinedButton(
+            onPressed: () {
+              unawaited(dialogs.openUrl(LilycoConfig.plansUrl));
+            },
+            child: Text(copy.activatePlan),
+          ),
+        OutlinedButton(
+          onPressed: () {
+            unawaited(dialogs.openUrl(LilycoConfig.walletUrl));
+          },
+          child: Text(copy.walletTopUp),
+        ),
+        TextButton(
+          onPressed: syncing ? null : onRefresh,
+          child: Text(copy.refreshSub),
+        ),
+        TextButton(
+          onPressed: () {
+            unawaited(dialogs.openUrl(LilycoConfig.setupUrl));
+          },
+          child: Text(copy.setupGuide),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
@@ -407,8 +446,10 @@ class _PlanCard extends StatelessWidget {
             ),
             if (hasPlan) ...[
               LinearProgressIndicator(value: profile!.usageRatio, minHeight: 6),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 4,
                 children: [
                   Text(
                     '${copy.remainingTraffic}: $remaining / $total',
@@ -431,42 +472,7 @@ class _PlanCard extends StatelessWidget {
                     .of(context)
                     .copyWith(color: colors.onSurfaceVariant),
               ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (!hasPlan)
-                  FilledButton(
-                    onPressed: () {
-                      unawaited(dialogs.openUrl(LilycoConfig.plansUrl));
-                    },
-                    child: Text(copy.activatePlan),
-                  )
-                else
-                  OutlinedButton(
-                    onPressed: () {
-                      unawaited(dialogs.openUrl(LilycoConfig.plansUrl));
-                    },
-                    child: Text(copy.activatePlan),
-                  ),
-                OutlinedButton(
-                  onPressed: () {
-                    unawaited(dialogs.openUrl(LilycoConfig.walletUrl));
-                  },
-                  child: Text(copy.walletTopUp),
-                ),
-                TextButton(
-                  onPressed: syncing ? null : onRefresh,
-                  child: Text(copy.refreshSub),
-                ),
-                TextButton(
-                  onPressed: () {
-                    unawaited(dialogs.openUrl(LilycoConfig.setupUrl));
-                  },
-                  child: Text(copy.setupGuide),
-                ),
-              ],
-            ),
+            _buildActions(hasPlan),
           ],
         ),
       ),

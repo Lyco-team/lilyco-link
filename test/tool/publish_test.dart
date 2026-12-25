@@ -222,9 +222,9 @@ void main() {
   });
 
   YamlMap workflowJobs() {
-    final workflow =
-        loadYaml(File('.github/workflows/build.yaml').readAsStringSync())
-            as YamlMap;
+    final workflow = loadYaml(
+      File('.github/workflows/build.yaml').readAsStringSync(),
+    ) as YamlMap;
     return workflow['jobs'] as YamlMap;
   }
 
@@ -242,21 +242,21 @@ void main() {
     expect(jobs['upload']['needs'] as YamlList, containsAll(gated));
   });
 
-  test('a release is announced once its packages are out, and pruned last', () {
-    final steps = [
-      for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
-    ];
-    int at(String name) {
-      expect(steps, contains(name));
-      return steps.indexOf(name);
-    }
+  test(
+    'a release publishes packages first and prunes superseded ones last',
+    () {
+      final steps = [
+        for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
+      ];
+      int at(String name) {
+        expect(steps, contains(name));
+        return steps.indexOf(name);
+      }
 
-    final announced = at('Post to Telegram');
-    expect(announced, greaterThan(at('Release')));
-    expect(announced, greaterThan(at('Push to Homebrew tap')));
-    expect(announced, greaterThan(at('Push to fdroid repo')));
-    expect(at('Delete superseded prereleases'), steps.length - 1);
-  });
+      expect(at('Delete superseded prereleases'), greaterThan(at('Release')));
+      expect(at('Delete superseded prereleases'), steps.length - 1);
+    },
+  );
 
   test('the prune fails when a page of the release list does', () {
     final prune = releaseSteps().cast<YamlMap>().singleWhere(

@@ -97,6 +97,10 @@ void main() {
     await tester.tap(find.text('注册'));
     await tester.pumpAndSettle();
     expect(find.text('注册并开始使用'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('显示密码'));
+    await tester.pump();
+    expect(find.byTooltip('隐藏密码'), findsOneWidget);
   });
 
   testWidgets('LilycoSimpleHome renders active plan and disconnected state', (
@@ -206,6 +210,30 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(LilycoAuthView), findsOneWidget);
+
+    await tester.pumpWidget(
+      TestApp(
+        wrapInProviderScope: true,
+        locale: const Locale('zh'),
+        overrides: [
+          viewSizeProvider.overrideWithBuild((_, _) => const Size(420, 800)),
+          lilycoControllerProvider.overrideWith(
+            () => _FixedLilycoController(
+              const LilycoSessionState(
+                initialized: true,
+                simpleMode: true,
+                sessionToken: 'ls2.ok',
+              ),
+            ),
+          ),
+          isStartProvider.overrideWithValue(false),
+          runTimeProvider.overrideWithBuild((_, _) => null),
+        ],
+        child: const LilycoAppGate(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(LilycoSimpleHome), findsOneWidget);
   });
 
   test(
@@ -252,6 +280,14 @@ void main() {
         password: 'wrongpassword',
       );
       expect(okLogin, isFalse);
+      expect(container.read(lilycoControllerProvider).error, 'err');
+
+      final okReg = await notifier.register(
+        username: 'newbie',
+        email: 'n@example.com',
+        password: 'password123',
+      );
+      expect(okReg, isFalse);
       expect(container.read(lilycoControllerProvider).error, 'err');
 
       notifier.clearMessages();

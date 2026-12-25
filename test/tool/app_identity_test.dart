@@ -103,14 +103,14 @@ void main() {
     );
   });
 
-  test('Android installs and labels the launcher as the app', () {
+  test('Android installs and labels the launcher as Lilyco Link', () {
     expect(
       _read('android/common/src/main/res/values/strings.xml'),
-      contains('<string name="app_name">$appName</string>'),
+      contains('<string name="app_name">Lilyco Link</string>'),
     );
     expect(
       _read('android/app/build.gradle.kts'),
-      contains('applicationId = "$packageName"'),
+      contains('applicationId = "top.lilyco42.link"'),
     );
   });
 }
