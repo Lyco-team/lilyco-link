@@ -242,21 +242,18 @@ void main() {
     expect(jobs['upload']['needs'] as YamlList, containsAll(gated));
   });
 
-  test(
-    'a release publishes packages first and prunes superseded ones last',
-    () {
-      final steps = [
-        for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
-      ];
-      int at(String name) {
-        expect(steps, contains(name));
-        return steps.indexOf(name);
-      }
+  test('a release publishes first and prunes last', () {
+    final steps = [
+      for (final step in releaseSteps()) (step as YamlMap)['name'] as String?,
+    ];
+    int at(String name) {
+      expect(steps, contains(name));
+      return steps.indexOf(name);
+    }
 
-      expect(at('Delete superseded prereleases'), greaterThan(at('Release')));
-      expect(at('Delete superseded prereleases'), steps.length - 1);
-    },
-  );
+    expect(at('Delete superseded prereleases'), greaterThan(at('Release')));
+    expect(at('Delete superseded prereleases'), steps.length - 1);
+  });
 
   test('the prune fails when a page of the release list does', () {
     final prune = releaseSteps().cast<YamlMap>().singleWhere(
