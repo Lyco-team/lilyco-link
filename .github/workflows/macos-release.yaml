@@ -7,6 +7,15 @@ on:
         description: Release tag to build and attach macOS DMGs to
         required: true
         default: v0.9.8
+      arch:
+        description: Target macOS architecture
+        required: true
+        type: choice
+        default: arm64
+        options:
+          - arm64
+          - amd64
+          - all
 
 permissions:
   contents: write
@@ -22,9 +31,10 @@ jobs:
     name: Build macOS (${{ matrix.arch }})
     runs-on: macos-15
     strategy:
+      max-parallel: 1
       fail-fast: false
       matrix:
-        arch: [arm64, amd64]
+        arch: ${{ fromJSON(inputs.arch == 'all' && '["arm64","amd64"]' || format('["{0}"]', inputs.arch)) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
