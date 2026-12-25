@@ -130,7 +130,7 @@ void main() {
               ),
             ),
           ),
-          isStartProvider.overrideWithBuild((_, _) => false),
+          isStartProvider.overrideWithValue(false),
           runTimeProvider.overrideWithBuild((_, _) => null),
         ],
         child: const LilycoSimpleHome(),
@@ -173,7 +173,7 @@ void main() {
               ),
             ),
           ),
-          isStartProvider.overrideWithBuild((_, _) => true),
+          isStartProvider.overrideWithValue(true),
           runTimeProvider.overrideWithBuild((_, _) => 65000),
         ],
         child: const LilycoSimpleHome(),
@@ -231,7 +231,7 @@ void main() {
           lilycoApiProvider.overrideWithValue(
             _stubApi((_) async => _json({'ok': false, 'message': 'err'}, 500)),
           ),
-          isStartProvider.overrideWithBuild((_, _) => false),
+          isStartProvider.overrideWithValue(false),
         ],
       );
       addTearDown(container.dispose);
