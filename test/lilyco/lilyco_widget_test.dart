@@ -190,9 +190,7 @@ void main() {
     expect(find.text('No active plan'), findsOneWidget);
   });
 
-  testWidgets('LilycoAppGate switches between auth and simple home', (
-    tester,
-  ) async {
+  testWidgets('LilycoAppGate shows auth when logged out', (tester) async {
     await tester.pumpWidget(
       TestApp(
         wrapInProviderScope: true,
@@ -210,7 +208,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byType(LilycoAuthView), findsOneWidget);
+  });
 
+  testWidgets('LilycoAppGate shows simple home when logged in', (tester) async {
     await tester.pumpWidget(
       TestApp(
         wrapInProviderScope: true,
