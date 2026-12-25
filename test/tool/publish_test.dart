@@ -222,9 +222,9 @@ void main() {
   });
 
   YamlMap workflowJobs() {
-    final workflow = loadYaml(
-      File('.github/workflows/build.yaml').readAsStringSync(),
-    ) as YamlMap;
+    final workflow =
+        loadYaml(File('.github/workflows/build.yaml').readAsStringSync())
+            as YamlMap;
     return workflow['jobs'] as YamlMap;
   }
 
