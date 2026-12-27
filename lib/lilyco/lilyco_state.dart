@@ -201,6 +201,14 @@ class LilycoController extends Notifier<LilycoSessionState> {
       final profile = await _api.fetchProfile(token);
       await _persistProfile(profile);
       state = state.copyWith(profile: profile);
+      if (!profile.hasActivePlan) {
+        if (ref.read(isStartProvider)) {
+          ref.read(commonActionProvider.notifier).toggleRunning();
+        }
+        final msg = _inactiveReason(profile);
+        state = state.copyWith(syncing: false, error: silent ? null : msg);
+        return false;
+      }
       final primaryUrl = profile.resolveSubUrl(
         baseUrl: LilycoConfig.subBaseUrl,
       );
@@ -216,10 +224,15 @@ class LilycoController extends Notifier<LilycoSessionState> {
         fallbackUrl: fallbackUrl,
         activate: activate,
       );
-      state = state.copyWith(
-        syncing: false,
-        notice: silent ? null : '订阅线路已同步最新配置',
-      );
+      final String? expiringNotice;
+      if (profile.isExpiringSoon) {
+        expiringNotice = profile.expiryWarning.isNotEmpty
+            ? profile.expiryWarning
+            : '套餐将在 ${profile.daysRemaining} 天后到期，建议提前续费';
+      } else {
+        expiringNotice = silent ? null : '订阅线路已同步最新配置';
+      }
+      state = state.copyWith(syncing: false, notice: expiringNotice);
       return true;
     } on LilycoApiException catch (error) {
       if (error.statusCode == 401) {
@@ -241,6 +254,23 @@ class LilycoController extends Notifier<LilycoSessionState> {
     }
   }
 
+  String _inactiveReason(LilycoProfile? profile) {
+    if (profile == null) {
+      return '当前账号暂无有效套餐，请先开通套餐或充值钱包';
+    }
+    if (profile.expiryWarning.isNotEmpty) {
+      return profile.expiryWarning;
+    }
+    if (profile.isQuotaExhausted) {
+      return '当前套餐流量已用尽，已限制连接，请升级或续费套餐';
+    }
+    if (profile.isExpired) {
+      final date = formatExpireDate(profile.effectiveExpireAt, zh: true);
+      return '您的套餐已于 $date 到期，已限制连接，请续费后再使用';
+    }
+    return '当前账号暂无有效套餐，请先开通套餐或充值钱包';
+  }
+
   Future<void> toggleConnect() async {
     if (state.syncing || state.busy) return;
     final running = ref.read(isStartProvider);
@@ -249,13 +279,22 @@ class LilycoController extends Notifier<LilycoSessionState> {
       return;
     }
     state = state.copyWith(clearError: true, clearNotice: true);
+    // Hard expiry / quota guard: never allow connecting with a stale cached YAML
+    // when the account's plan is expired or out of quota.
+    if (state.profile == null || !state.profile!.hasActivePlan) {
+      final synced = await syncSubscription(activate: true);
+      if (!synced || state.profile?.hasActivePlan != true) {
+        state = state.copyWith(error: _inactiveReason(state.profile));
+        return;
+      }
+    }
     var currentId = ref.read(currentProfileIdProvider);
     var currentProfile = ref.read(profilesProvider).getProfile(currentId);
     if (currentProfile == null || !await (await currentProfile.file).exists()) {
       final synced = await syncSubscription(activate: true);
       if (!synced) {
         if (state.error == null && state.profile?.hasActivePlan != true) {
-          state = state.copyWith(error: '当前账号暂无有效套餐，请先开通套餐或充值钱包');
+          state = state.copyWith(error: _inactiveReason(state.profile));
         }
         return;
       }

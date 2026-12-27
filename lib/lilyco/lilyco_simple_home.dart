@@ -345,17 +345,17 @@ class _PlanCard extends StatelessWidget {
   final bool syncing;
   final VoidCallback onRefresh;
 
-  Widget _buildActions(bool hasPlan) {
+  Widget _buildActions(bool hasPlan, bool needsRenew) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
       children: [
-        if (!hasPlan)
+        if (!hasPlan || needsRenew)
           FilledButton(
             onPressed: () {
               unawaited(dialogs.openUrl(LilycoConfig.plansUrl));
             },
-            child: Text(copy.activatePlan),
+            child: Text(needsRenew ? copy.renewPlan : copy.activatePlan),
           )
         else
           OutlinedButton(
@@ -388,22 +388,56 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
     final hasPlan = profile?.hasActivePlan == true;
-    final planName = profile != null && profile!.effectivePlanName.isNotEmpty
+    final isExpired = profile?.isExpired == true;
+    final isQuotaExhausted = profile?.isQuotaExhausted == true;
+    final isExpiringSoon = profile?.isExpiringSoon == true;
+    final needsRenew = isExpired || isQuotaExhausted || isExpiringSoon;
+    final planName = hasPlan && profile!.effectivePlanName.isNotEmpty
         ? profile!.effectivePlanName
+        : isQuotaExhausted
+        ? copy.planQuotaExhausted
+        : isExpired
+        ? copy.planExpired
         : copy.noPlan;
+    final used = formatTrafficBytes(profile?.effectiveUsedBytes ?? 0);
     final remaining = formatTrafficBytes(profile?.effectiveRemainingBytes ?? 0);
     final total = formatTrafficBytes(profile?.effectiveTotalBytes ?? 0);
+    final trafficText =
+        '${copy.usedTraffic} $used · '
+        '${copy.remainingTraffic} $remaining / $total';
     final expires = formatExpireDate(
       profile?.effectiveExpireAt ?? 0,
       zh: copy.zh,
     );
+    final inactiveText = profile?.expiryWarning.isNotEmpty == true
+        ? profile!.expiryWarning
+        : isQuotaExhausted
+        ? copy.quotaExhaustedGuide
+        : isExpired
+        ? copy.expiredGuide
+        : copy.noPlanGuide;
+    final borderColor = !hasPlan && (isExpired || isQuotaExhausted)
+        ? colors.error
+        : colors.outlineVariant;
+    final badgeBg = !hasPlan
+        ? colors.errorContainer
+        : isExpiringSoon
+        ? colors.tertiaryContainer
+        : colors.primaryContainer;
+    final badgeFg = !hasPlan
+        ? colors.onErrorContainer
+        : isExpiringSoon
+        ? colors.onTertiaryContainer
+        : colors.onPrimaryContainer;
+    final daysLeft = profile?.daysRemaining ?? 0;
+    final soonWarning = profile?.expiryWarning.isNotEmpty == true
+        ? profile!.expiryWarning
+        : '${copy.planExpiringSoon}（仅剩 $daysLeft 天），建议提前续费。';
 
     return DecoratedBox(
       decoration: ShapeDecoration(
         color: colors.surfaceContainerLow,
-        shape: AppShape.xl.copyWith(
-          side: BorderSide(color: colors.outlineVariant),
-        ),
+        shape: AppShape.xl.copyWith(side: BorderSide(color: borderColor)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -420,9 +454,7 @@ class _PlanCard extends StatelessWidget {
                 ),
                 DecoratedBox(
                   decoration: ShapeDecoration(
-                    color: hasPlan
-                        ? colors.primaryContainer
-                        : colors.errorContainer,
+                    color: badgeBg,
                     shape: AppShape.full,
                   ),
                   child: Padding(
@@ -434,11 +466,7 @@ class _PlanCard extends StatelessWidget {
                       planName,
                       style: AppTextStyle.caption1
                           .of(context, emphasized: true)
-                          .copyWith(
-                            color: hasPlan
-                                ? colors.onPrimaryContainer
-                                : colors.onErrorContainer,
-                          ),
+                          .copyWith(color: badgeFg),
                     ),
                   ),
                 ),
@@ -452,7 +480,7 @@ class _PlanCard extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   Text(
-                    '${copy.remainingTraffic}: $remaining / $total',
+                    trafficText,
                     style: AppTextStyle.footnote
                         .of(context)
                         .copyWith(color: colors.onSurfaceVariant),
@@ -465,14 +493,21 @@ class _PlanCard extends StatelessWidget {
                   ),
                 ],
               ),
+              if (isExpiringSoon)
+                Text(
+                  soonWarning,
+                  style: AppTextStyle.footnote
+                      .of(context, emphasized: true)
+                      .copyWith(color: colors.error),
+                ),
             ] else
               Text(
-                copy.noPlanGuide,
+                inactiveText,
                 style: AppTextStyle.footnote
                     .of(context)
-                    .copyWith(color: colors.onSurfaceVariant),
+                    .copyWith(color: colors.error),
               ),
-            _buildActions(hasPlan),
+            _buildActions(hasPlan, needsRenew),
           ],
         ),
       ),

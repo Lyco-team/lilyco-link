@@ -7,7 +7,7 @@ abstract final class LilycoConfig {
   static const String fallbackSubBaseUrl = 'https://lilyco42.top';
   static const String portalUrl = 'https://lilyco42.top/';
   static const String walletUrl = 'https://lilyco42.top/account/#/wallet';
-  static const String plansUrl = 'https://lilyco42.top/account/#/plans';
+  static const String plansUrl = 'https://lilyco42.top/#/vpn/plans';
   static const String setupUrl = 'https://lilyco42.top/setup/';
 
   static const String managedProfileLabel = 'Lilyco Link';
@@ -63,12 +63,23 @@ class LilycoCopy {
   String get autoNode => zh ? '智能自动选择' : 'Auto Select';
   String get planTitle => zh ? '套餐与流量' : 'Plan & Traffic';
   String get noPlan => zh ? '未开通套餐' : 'No Active Plan';
+  String get planExpired => zh ? '套餐已到期' : 'Plan Expired';
+  String get planQuotaExhausted => zh ? '流量已用尽' : 'Quota Exhausted';
+  String get planExpiringSoon => zh ? '即将到期' : 'Expiring Soon';
   String get noPlanGuide => zh
       ? '当前账号暂无可用流量套餐，请先前往官网开通套餐或充值钱包，再点“更新订阅”。'
       : 'No active traffic plan yet. Activate a plan or top up, then tap Refresh.';
+  String get expiredGuide => zh
+      ? '您的套餐已到期，代理连接已限制使用。请先续费套餐，再点击“更新订阅”恢复加速。'
+      : 'Your plan has expired and connections are paused. Renew first, then tap Refresh.';
+  String get quotaExhaustedGuide => zh
+      ? '当前套餐流量已用尽，代理连接已限制使用。请升级或续费套餐后点击“更新订阅”。'
+      : 'Your traffic quota is exhausted. Upgrade or renew your plan, then tap Refresh.';
   String get activatePlan => zh ? '开通套餐' : 'Plans';
+  String get renewPlan => zh ? '立即续费' : 'Renew Now';
   String get walletTopUp => zh ? '钱包充值' : 'Wallet';
   String get setupGuide => zh ? '使用引导' : 'Guide';
+  String get usedTraffic => zh ? '已用' : 'Used';
   String get remainingTraffic => zh ? '剩余流量' : 'Remaining';
   String get expiresLabel => zh ? '到期时间' : 'Expires';
   String get syncedNotice => zh ? '订阅线路已同步最新配置' : 'Subscription synced';

@@ -143,12 +143,45 @@ void main() {
       expect(formatTrafficBytes(1536), '1.5 KB');
       expect(formatTrafficBytes(1073741824), '1.0 GB');
       expect(formatTrafficBytes(150 * 1073741824), '150 GB');
+      expect(formatTrafficBytes(220 * 1073741824 - 90465207), '219.92 GB');
       expect(formatExpireDate(0, zh: true), '未设置');
       expect(formatExpireDate(0, zh: false), 'N/A');
       expect(
         formatExpireDate(1798761600, zh: true),
         matches(r'^\d{4}-\d{2}-\d{2}$'),
       );
+    });
+
+    test('detects expired and quota-exhausted plans', () {
+      final now = DateTime.utc(2026, 12, 27);
+      final past = DateTime.utc(2026, 12, 1).millisecondsSinceEpoch ~/ 1000;
+      final future = DateTime.utc(2027, 1, 20).millisecondsSinceEpoch ~/ 1000;
+
+      final expired = LilycoProfile(
+        username: 'exp',
+        email: '',
+        planName: 'Plus',
+        usedBytes: 100,
+        totalBytes: 1000,
+        expireAt: past,
+        subPath: '/api/v1/client/subscribe?token=x',
+      );
+      expect(expired.hasActivePlanAt(now), isFalse);
+      expect(expired.isExpiredAt(now), isTrue);
+      expect(expired.isQuotaExhaustedAt(now), isFalse);
+
+      final exhausted = LilycoProfile(
+        username: 'full',
+        email: '',
+        planName: 'Go',
+        usedBytes: 1000,
+        totalBytes: 1000,
+        expireAt: future,
+        subPath: '/api/v1/client/subscribe?token=y',
+      );
+      expect(exhausted.hasActivePlanAt(now), isFalse);
+      expect(exhausted.isExpiredAt(now), isFalse);
+      expect(exhausted.isQuotaExhaustedAt(now), isTrue);
     });
 
     test('provides Chinese and English copy', () {

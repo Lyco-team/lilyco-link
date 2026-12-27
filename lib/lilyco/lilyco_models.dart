@@ -75,8 +75,14 @@ class LilycoSubscriptionLine {
   bool isExpiredAt(DateTime now) =>
       expiresAt > 0 && expiresAt * 1000 < now.millisecondsSinceEpoch;
 
+  bool get isQuotaExhausted => totalBytes > 0 && usedBytes >= totalBytes;
+
   bool isActiveAt(DateTime now) =>
-      enabled && !paused && totalBytes > 0 && !isExpiredAt(now);
+      enabled &&
+      !paused &&
+      totalBytes > 0 &&
+      !isExpiredAt(now) &&
+      !isQuotaExhausted;
 
   double get usageRatio =>
       totalBytes > 0 ? (usedBytes / totalBytes).clamp(0.0, 1.0) : 0.0;
@@ -106,9 +112,18 @@ class LilycoProfile {
     required this.expireAt,
     required this.subPath,
     this.lines = const [],
+    this.expiryWarning = '',
   });
 
-  factory LilycoProfile.fromApiJson(Map<String, Object?> json) {
+  factory LilycoProfile.fromApiJson(Map<String, Object?> rawJson) {
+    final dataRaw = rawJson['data'];
+    final json = rawJson['user'] is Map
+        ? rawJson
+        : dataRaw is Map<String, Object?>
+        ? dataRaw
+        : dataRaw is Map
+        ? Map<String, Object?>.from(dataRaw)
+        : rawJson;
     final userRaw = json['user'];
     final user = userRaw is Map<String, Object?>
         ? userRaw
@@ -140,6 +155,7 @@ class LilycoProfile {
       expireAt: _asInt(user['expire_at']),
       subPath: _asString(json['sub_path']),
       lines: parsedLines,
+      expiryWarning: _asString(json['expiry_warning']),
     );
   }
 
@@ -151,13 +167,17 @@ class LilycoProfile {
   final int expireAt;
   final String subPath;
   final List<LilycoSubscriptionLine> lines;
+  final String expiryWarning;
+
+  List<LilycoSubscriptionLine> activeLinesAt(DateTime now) => [
+    for (final line in lines)
+      if (line.isActiveAt(now) && line.path.isNotEmpty) line,
+  ];
 
   LilycoSubscriptionLine? bestLineAt(DateTime now) {
-    final active = [
-      for (final line in lines)
-        if (line.isActiveAt(now) && line.path.isNotEmpty) line,
-    ];
+    final active = activeLinesAt(now);
     if (active.isNotEmpty) {
+      // Prefer highest tier / newest active line with remaining quota
       active.sort((a, b) => b.remainingBytes.compareTo(a.remainingBytes));
       return active.first;
     }
@@ -174,16 +194,56 @@ class LilycoProfile {
       return true;
     }
     final notExpired =
-        expireAt == 0 || expireAt * 1000 >= now.millisecondsSinceEpoch;
-    return totalBytes > 0 && notExpired;
+        expireAt > 0 && expireAt * 1000 >= now.millisecondsSinceEpoch;
+    final hasQuota = totalBytes > 0 && usedBytes < totalBytes;
+    return totalBytes > 0 && notExpired && hasQuota;
   }
 
   bool get hasActivePlan => hasActivePlanAt(DateTime.now());
 
+  bool isExpiredAt(DateTime now) {
+    if (hasActivePlanAt(now)) return false;
+    if (lines.any((l) => l.totalBytes > 0 && l.isExpiredAt(now))) return true;
+    return totalBytes > 0 &&
+        expireAt > 0 &&
+        expireAt * 1000 < now.millisecondsSinceEpoch;
+  }
+
+  bool get isExpired => isExpiredAt(DateTime.now());
+
+  bool isQuotaExhaustedAt(DateTime now) {
+    if (hasActivePlanAt(now)) return false;
+    if (lines.any((l) => !l.isExpiredAt(now) && l.isQuotaExhausted)) {
+      return true;
+    }
+    return totalBytes > 0 && usedBytes >= totalBytes;
+  }
+
+  bool get isQuotaExhausted => isQuotaExhaustedAt(DateTime.now());
+
+  int daysRemainingAt(DateTime now) {
+    final exp = effectiveExpireAt;
+    if (!hasActivePlanAt(now) || exp <= 0) return 0;
+    final diffMs = exp * 1000 - now.millisecondsSinceEpoch;
+    if (diffMs <= 0) return 0;
+    return (diffMs / 86400000).ceil();
+  }
+
+  int get daysRemaining => daysRemainingAt(DateTime.now());
+
+  bool get isExpiringSoon =>
+      hasActivePlan && daysRemaining > 0 && daysRemaining <= 3;
+
+  int get activeLineCount => activeLinesAt(DateTime.now()).length;
+
   String get effectivePlanName {
     final line = bestLine;
     if (line != null && line.plan.isNotEmpty && line.totalBytes > 0) {
-      return line.label.isNotEmpty ? '${line.plan} · ${line.label}' : line.plan;
+      if (line.label.isNotEmpty) return '${line.plan} · ${line.label}';
+      if (line.orderSuffix != null && line.orderSuffix!.isNotEmpty) {
+        return '${line.plan} · #${line.orderSuffix}';
+      }
+      return line.plan;
     }
     return planName;
   }
@@ -235,6 +295,7 @@ class LilycoProfile {
     },
     'used_bytes': usedBytes,
     'sub_path': subPath,
+    'expiry_warning': expiryWarning,
     'subscriptions': [for (final line in lines) line.toJson()],
   };
 }
@@ -250,6 +311,20 @@ String formatTrafficBytes(int bytes) {
   }
   if (unitIndex == 0) {
     return '${value.toInt()} B';
+  }
+  // Keep 2 decimals for GB/TB values so partial usage (e.g. 219.92 GB vs 220 GB)
+  // never rounds back up to look "unused".
+  if (unitIndex >= 3) {
+    final rounded = value.roundToDouble();
+    if (value >= 100) {
+      return (value - rounded).abs() < 0.005
+          ? '${rounded.toInt()} ${units[unitIndex]}'
+          : '${value.toStringAsFixed(2)} ${units[unitIndex]}';
+    }
+    final oneDecimal = (value * 10).roundToDouble() / 10;
+    return (value - oneDecimal).abs() < 0.005
+        ? '${value.toStringAsFixed(1)} ${units[unitIndex]}'
+        : '${value.toStringAsFixed(2)} ${units[unitIndex]}';
   }
   final precision = value >= 100 ? 0 : 1;
   return '${value.toStringAsFixed(precision)} ${units[unitIndex]}';
