@@ -384,6 +384,35 @@ class _PlanCard extends StatelessWidget {
     );
   }
 
+  Widget _buildHeader(
+    BuildContext context, {
+    required String planName,
+    required Color badgeBg,
+    required Color badgeFg,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          copy.planTitle,
+          style: AppTextStyle.subheadline.of(context, emphasized: true),
+        ),
+        DecoratedBox(
+          decoration: ShapeDecoration(color: badgeBg, shape: AppShape.full),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            child: Text(
+              planName,
+              style: AppTextStyle.caption1
+                  .of(context, emphasized: true)
+                  .copyWith(color: badgeFg),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
@@ -445,32 +474,11 @@ class _PlanCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 12,
           children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  copy.planTitle,
-                  style: AppTextStyle.subheadline.of(context, emphasized: true),
-                ),
-                DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: badgeBg,
-                    shape: AppShape.full,
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    child: Text(
-                      planName,
-                      style: AppTextStyle.caption1
-                          .of(context, emphasized: true)
-                          .copyWith(color: badgeFg),
-                    ),
-                  ),
-                ),
-              ],
+            _buildHeader(
+              context,
+              planName: planName,
+              badgeBg: badgeBg,
+              badgeFg: badgeFg,
             ),
             if (hasPlan) ...[
               LinearProgressIndicator(value: profile!.usageRatio, minHeight: 6),
