@@ -57,23 +57,151 @@ class LilycoApi {
     return LilycoProfile.fromApiJson(map);
   }
 
+  Future<List<LilycoPlan>> fetchPlans() async {
+    final response = await _get('/api/v1/plans');
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '获取套餐列表失败');
+    }
+    final rawList = map['data'];
+    if (rawList is! List) return const [];
+    return [
+      for (final item in rawList)
+        if (item is Map) LilycoPlan.fromJson(Map<String, Object?>.from(item)),
+    ];
+  }
+
+  Future<LilycoWalletBalance> fetchWalletBalance(String sessionToken) async {
+    final response = await _get('/wallet-api/balance', token: sessionToken);
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '获取钱包余额失败');
+    }
+    return LilycoWalletBalance.fromJson(_nestedMap(map));
+  }
+
+  Future<LilycoPriceQuote> quotePlan({
+    required String sessionToken,
+    required String planCode,
+    String coupon = '',
+  }) async {
+    final response = await _post('/wallet-api/purchase/quote', {
+      'plan_code': planCode.trim(),
+      'coupon': coupon.trim(),
+    }, token: sessionToken);
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '优惠码无效或价格核验失败');
+    }
+    return LilycoPriceQuote.fromJson(_nestedMap(map));
+  }
+
+  Future<void> purchasePlan({
+    required String sessionToken,
+    required String planCode,
+    required String coupon,
+    required String reference,
+    required int maxPoints,
+  }) async {
+    final response = await _post('/wallet-api/purchase', {
+      'plan_code': planCode.trim(),
+      'coupon': coupon.trim(),
+      'reference': reference.trim(),
+      'max_points': maxPoints,
+    }, token: sessionToken);
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '套餐开通失败');
+    }
+  }
+
+  Future<LilycoAlipayOrder> createAlipayExactOrder({
+    required String sessionToken,
+    required int amountFen,
+    required String reference,
+    required String planName,
+  }) async {
+    final safeFen = amountFen < 100 ? 100 : amountFen;
+    final amountCny = double.parse((safeFen / 100.0).toStringAsFixed(2));
+    final response = await _post('/wallet-api/api/payments/alipay/intents', {
+      'product': 'points_topup',
+      'amount_cny': amountCny,
+      'amount_fen': safeFen,
+      'reference': reference.trim(),
+      'mode': 'exact',
+      'plan_name': planName.trim(),
+      'return_to': 'plans',
+    }, token: sessionToken);
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '创建支付宝订单失败');
+    }
+    final order = LilycoAlipayOrder.fromJson(map);
+    final uri = Uri.tryParse(order.paymentUrl);
+    if (order.orderNo.isEmpty ||
+        uri == null ||
+        uri.scheme != 'https' ||
+        uri.host != 'openapi.alipay.com') {
+      throw const LilycoApiException(
+        code: 'E_BAD_PAYMENT_URL',
+        message: '支付宝返回了无效的收银台地址',
+      );
+    }
+    return order;
+  }
+
+  Future<String> checkAlipayOrder({
+    required String sessionToken,
+    required String orderNo,
+  }) async {
+    final encoded = Uri.encodeComponent(orderNo.trim());
+    final response = await _post(
+      '/wallet-api/api/payments/alipay/orders/$encoded/check',
+      const <String, Object?>{},
+      token: sessionToken,
+    );
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '查询订单状态失败');
+    }
+    return (map['status'] ?? '').toString().trim();
+  }
+
   Future<Response<Object?>> _post(
     String path,
-    Map<String, Object?> payload,
-  ) async {
+    Map<String, Object?> payload, {
+    String? token,
+  }) async {
     try {
-      return await _dio.post<Object?>(path, data: payload);
+      return await _dio.post<Object?>(
+        path,
+        data: payload,
+        options: _authOptions(token),
+      );
     } on DioException catch (error) {
       throw _fromDioError(error);
     }
   }
 
-  Future<Response<Object?>> _get(String path) async {
+  Future<Response<Object?>> _get(String path, {String? token}) async {
     try {
-      return await _dio.get<Object?>(path);
+      return await _dio.get<Object?>(path, options: _authOptions(token));
     } on DioException catch (error) {
       throw _fromDioError(error);
     }
+  }
+
+  Options? _authOptions(String? token) {
+    final trimmed = token?.trim() ?? '';
+    if (trimmed.isEmpty) return null;
+    return Options(headers: {'Authorization': 'Bearer $trimmed'});
+  }
+
+  Map<String, Object?> _nestedMap(Map<String, Object?> map) {
+    final nested = map['data'];
+    if (nested is Map<String, Object?>) return nested;
+    if (nested is Map) return Map<String, Object?>.from(nested);
+    return map;
   }
 
   LilycoAuthResult _parseAuthResponse(

@@ -10,6 +10,7 @@ import 'package:prism_ui/prism_ui.dart';
 
 import 'lilyco_config.dart';
 import 'lilyco_models.dart';
+import 'lilyco_plans_sheet.dart';
 import 'lilyco_state.dart';
 
 const _connectedEmerald = Color(0xFF10B981);
@@ -345,7 +346,7 @@ class _PlanCard extends StatelessWidget {
   final bool syncing;
   final VoidCallback onRefresh;
 
-  Widget _buildActions(bool hasPlan, bool needsRenew) {
+  Widget _buildActions(BuildContext context, bool hasPlan, bool needsRenew) {
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -353,14 +354,14 @@ class _PlanCard extends StatelessWidget {
         if (!hasPlan || needsRenew)
           FilledButton(
             onPressed: () {
-              unawaited(dialogs.openUrl(LilycoConfig.plansUrl));
+              unawaited(showLilycoPlansSheet(context));
             },
             child: Text(needsRenew ? copy.renewPlan : copy.activatePlan),
           )
         else
           OutlinedButton(
             onPressed: () {
-              unawaited(dialogs.openUrl(LilycoConfig.plansUrl));
+              unawaited(showLilycoPlansSheet(context));
             },
             child: Text(copy.activatePlan),
           ),
@@ -508,14 +509,21 @@ class _PlanCard extends StatelessWidget {
                       .of(context, emphasized: true)
                       .copyWith(color: colors.error),
                 ),
-            ] else
+            ] else ...[
               Text(
                 inactiveText,
                 style: AppTextStyle.footnote
                     .of(context)
                     .copyWith(color: colors.error),
               ),
-            _buildActions(hasPlan, needsRenew),
+              Text(
+                copy.promoBadge,
+                style: AppTextStyle.caption1
+                    .of(context, emphasized: true)
+                    .copyWith(color: colors.primary),
+              ),
+            ],
+            _buildActions(context, hasPlan, needsRenew),
           ],
         ),
       ),

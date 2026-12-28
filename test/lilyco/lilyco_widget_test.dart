@@ -7,6 +7,7 @@ import 'package:fl_clash/lilyco/lilyco_auth_view.dart';
 import 'package:fl_clash/lilyco/lilyco_config.dart';
 import 'package:fl_clash/lilyco/lilyco_gate.dart';
 import 'package:fl_clash/lilyco/lilyco_models.dart';
+import 'package:fl_clash/lilyco/lilyco_plans_sheet.dart';
 import 'package:fl_clash/lilyco/lilyco_simple_home.dart';
 import 'package:fl_clash/lilyco/lilyco_state.dart';
 import 'package:fl_clash/providers/providers.dart';
@@ -295,6 +296,89 @@ void main() {
 
       await notifier.logout();
       expect(container.read(lilycoControllerProvider).isLoggedIn, isFalse);
+    },
+  );
+
+  testWidgets(
+    'LilycoPlansSheet lists plans, applies WELCOME20 & shows 1-step checkout',
+    (tester) async {
+      final stub = _stubApi((options) async {
+        switch (options.path) {
+          case '/api/v1/plans':
+            return _json({
+              'ok': true,
+              'data': [
+                {
+                  'id': 15,
+                  'code': 'lite_30d',
+                  'name': '尝鲜体验卡',
+                  'tagline': '日本 87ms 低风控节点',
+                  'price_cny': 14.9,
+                  'traffic_gb': 50,
+                  'duration_days': 30,
+                  'speed_limit_mbps': 30,
+                  'featured': 0,
+                },
+                {
+                  'id': 10,
+                  'code': 'go_30d',
+                  'name': 'AI 主力卡',
+                  'tagline': '主推爆款 · 日美双线',
+                  'price_cny': 29.9,
+                  'traffic_gb': 180,
+                  'duration_days': 30,
+                  'speed_limit_mbps': 80,
+                  'featured': 1,
+                },
+              ],
+            }, 200);
+          case '/wallet-api/balance':
+            return _json({
+              'ok': true,
+              'data': {'balance': 50, 'paid_balance': 50, 'bonus_balance': 0},
+            }, 200);
+          case '/wallet-api/purchase/quote':
+            final body = options.data! as Map<String, Object?>;
+            final coupon = (body['coupon'] ?? '').toString();
+            final pts = coupon == 'WELCOME20' ? 239 : 299;
+            return _json({
+              'ok': true,
+              'data': {'amount_fen': pts * 10, 'points': pts},
+            }, 200);
+          default:
+            return _json({'ok': true}, 200);
+        }
+      });
+
+      await tester.pumpWidget(
+        TestApp(
+          wrapInProviderScope: true,
+          locale: const Locale('zh'),
+          overrides: [
+            lilycoApiProvider.overrideWithValue(stub),
+            lilycoControllerProvider.overrideWith(
+              () => _FixedLilycoController(
+                const LilycoSessionState(
+                  initialized: true,
+                  simpleMode: true,
+                  sessionToken: 'ls2.test',
+                ),
+              ),
+            ),
+          ],
+          child: const LilycoPlansSheet(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('选购 AI 加速套餐'), findsOneWidget);
+      expect(find.text('尝鲜体验卡'), findsOneWidget);
+      expect(find.text('AI 主力卡'), findsOneWidget);
+      expect(find.text('支付宝一步直购 ¥24.90'), findsOneWidget);
+
+      await tester.tap(find.text('一键领 8 折 WELCOME20'));
+      await tester.pumpAndSettle();
+      expect(find.text('支付宝一步直购 ¥18.90'), findsOneWidget);
     },
   );
 }

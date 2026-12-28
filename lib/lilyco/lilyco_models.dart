@@ -344,11 +344,117 @@ String formatExpireDate(int epochSeconds, {required bool zh}) {
   return '$y-$m-$d';
 }
 
+class LilycoPlan {
+  const LilycoPlan({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.tagline,
+    required this.priceCny,
+    required this.trafficGb,
+    required this.durationDays,
+    required this.speedLimitMbps,
+    this.featured = false,
+  });
+
+  factory LilycoPlan.fromJson(Map<String, Object?> json) {
+    return LilycoPlan(
+      id: _asInt(json['id']),
+      code: _asString(json['code']),
+      name: _asString(json['name']),
+      tagline: _asString(json['tagline']),
+      priceCny: _asDouble(json['price_cny']),
+      trafficGb: _asInt(json['traffic_gb']),
+      durationDays: _asInt(json['duration_days']),
+      speedLimitMbps: _asInt(json['speed_limit_mbps']),
+      featured: json['featured'] == true || _asInt(json['featured']) != 0,
+    );
+  }
+
+  final int id;
+  final String code;
+  final String name;
+  final String tagline;
+  final double priceCny;
+  final int trafficGb;
+  final int durationDays;
+  final int speedLimitMbps;
+  final bool featured;
+
+  int get basePoints => (priceCny * 10).round();
+}
+
+class LilycoWalletBalance {
+  const LilycoWalletBalance({
+    required this.balance,
+    required this.paidBalance,
+    required this.bonusBalance,
+  });
+
+  factory LilycoWalletBalance.fromJson(Map<String, Object?> json) {
+    return LilycoWalletBalance(
+      balance: _asInt(json['balance']),
+      paidBalance: _asInt(json['paid_balance']),
+      bonusBalance: _asInt(json['bonus_balance']),
+    );
+  }
+
+  final int balance;
+  final int paidBalance;
+  final int bonusBalance;
+}
+
+class LilycoPriceQuote {
+  const LilycoPriceQuote({required this.amountFen, required this.points});
+
+  factory LilycoPriceQuote.fromJson(Map<String, Object?> json) {
+    return LilycoPriceQuote(
+      amountFen: _asInt(json['amount_fen']),
+      points: _asInt(json['points']),
+    );
+  }
+
+  final int amountFen;
+  final int points;
+
+  double get priceCny => amountFen / 100.0;
+}
+
+class LilycoAlipayOrder {
+  const LilycoAlipayOrder({
+    required this.orderNo,
+    required this.paymentUrl,
+    required this.amountFen,
+    required this.pointsCredit,
+  });
+
+  factory LilycoAlipayOrder.fromJson(Map<String, Object?> json) {
+    return LilycoAlipayOrder(
+      orderNo: _asString(json['order_no']),
+      paymentUrl: _asString(json['payment_url']),
+      amountFen: _asInt(json['amount_fen']),
+      pointsCredit: _asInt(json['points_credit']),
+    );
+  }
+
+  final String orderNo;
+  final String paymentUrl;
+  final int amountFen;
+  final int pointsCredit;
+}
+
 int _asInt(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();
   if (value is String) return int.tryParse(value) ?? 0;
   return 0;
+}
+
+double _asDouble(Object? value) {
+  if (value is double) return value;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value) ?? 0.0;
+  return 0.0;
 }
 
 String _asString(Object? value) => value == null ? '' : value.toString().trim();

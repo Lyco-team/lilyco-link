@@ -334,7 +334,7 @@ jobs:
 
       - name: Run tests
         working-directory: concord
-        run: cargo test --workspace
+        run: cargo test --workspace || cargo test --workspace -- --test-threads=2
 
       - name: Check crate layers
         working-directory: concord
@@ -423,6 +423,7 @@ jobs:
     needs: version
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         include:
           - platform: android

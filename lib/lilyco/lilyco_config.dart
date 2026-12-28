@@ -8,6 +8,9 @@ abstract final class LilycoConfig {
   static const String portalUrl = 'https://lilyco42.top/';
   static const String walletUrl = 'https://lilyco42.top/account/#/wallet';
   static const String plansUrl = 'https://lilyco42.top/#/vpn/plans';
+  static const String plansUrlWithCoupon =
+      'https://lilyco42.top/#/vpn/plans?coupon=WELCOME20';
+  static const String defaultCouponCode = 'WELCOME20';
   static const String setupUrl = 'https://lilyco42.top/setup/';
 
   static const String managedProfileLabel = 'Lilyco Link';
@@ -90,4 +93,31 @@ class LilycoCopy {
   String get emptyUsernameError => zh ? '请输入用户名' : 'Please enter a username';
   String get weakPasswordError =>
       zh ? '密码长度至少为 8 位' : 'Password must be at least 8 characters';
+  String get promoBadge =>
+      zh ? '¥14.9 起 · 新客 8 折码 WELCOME20' : 'From ¥14.9 · 20% OFF: WELCOME20';
+  String get plansSheetTitle => zh ? '选购 AI 加速套餐' : 'Choose an AI Plan';
+  String get loadingPlans => zh ? '正在加载最新套餐…' : 'Loading plans…';
+  String get retryLabel => zh ? '重试' : 'Retry';
+  String get couponLabel => zh ? '优惠码' : 'Promo code';
+  String get couponHint => zh
+      ? '输入优惠码（新客 8 折 WELCOME20 / 老客 BACK70）'
+      : 'Enter code (WELCOME20 for 20% off)';
+  String get applyWelcome20 =>
+      zh ? '一键领 8 折 WELCOME20' : 'Apply 20% OFF (WELCOME20)';
+  String get applyCoupon => zh ? '核验' : 'Apply';
+  String get walletBalanceLabel => zh ? '钱包实付积分' : 'Paid Points';
+  String get featuredTag => zh ? '主推爆款' : 'Popular';
+  String get buyWithPoints => zh ? '用积分立即开通' : 'Activate with Points';
+  String get payWithAlipay => zh ? '支付宝一步直购' : '1-Step Alipay Checkout';
+  String get openWebWechat => zh ? '网页微信扫码直购' : 'WeChat QR (Web)';
+  String get checkPayment =>
+      zh ? '我已付款 · 核对并自动开通' : 'I Paid · Verify & Activate';
+  String get reopenAlipay => zh ? '重新打开支付宝收银台' : 'Open Alipay Checkout';
+  String get waitingPayment => zh
+      ? '正在等待支付宝付款确认（每 4 秒自动核对），付款后将自动开通套餐并同步线路…'
+      : 'Waiting for Alipay confirmation (auto-checks every 4s)…';
+  String get planActivatedNotice =>
+      zh ? '套餐已开通并同步最新线路！' : 'Plan activated and subscription synced!';
+  String get noPlansAvailable =>
+      zh ? '暂无可用套餐，请稍后重试或前往官网查看。' : 'No plans available right now.';
 }

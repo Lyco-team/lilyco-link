@@ -306,5 +306,145 @@ void main() {
         ),
       );
     });
+
+    test(
+      'fetches plans, wallet balance, quote, purchase & Alipay exact order',
+      () async {
+        final api = LilycoApi(
+          dio: _mockDio((options) async {
+            switch (options.path) {
+              case '/api/v1/plans':
+                return _jsonBody({
+                  'ok': true,
+                  'data': [
+                    {
+                      'id': 15,
+                      'code': 'lite_30d',
+                      'name': '尝鲜体验卡',
+                      'tagline': '日本 87ms',
+                      'price_cny': 14.9,
+                      'traffic_gb': 50,
+                      'duration_days': 30,
+                      'speed_limit_mbps': 30,
+                      'featured': 0,
+                    },
+                    {
+                      'id': 10,
+                      'code': 'go_30d',
+                      'name': 'AI 主力卡',
+                      'tagline': '日本 87ms + 美国双线',
+                      'price_cny': 29.9,
+                      'traffic_gb': 180,
+                      'duration_days': 30,
+                      'speed_limit_mbps': 80,
+                      'featured': 1,
+                    },
+                  ],
+                }, 200);
+              case '/wallet-api/balance':
+                expect(options.headers['Authorization'], 'Bearer ls2.tok');
+                return _jsonBody({
+                  'ok': true,
+                  'data': {
+                    'balance': 120,
+                    'paid_balance': 100,
+                    'bonus_balance': 20,
+                  },
+                }, 200);
+              case '/wallet-api/purchase/quote':
+                return _jsonBody({
+                  'ok': true,
+                  'data': {'amount_fen': 2392, 'points': 239},
+                }, 200);
+              case '/wallet-api/purchase':
+                return _jsonBody({
+                  'ok': true,
+                  'data': {'order_no': 'W123', 'points_spent': 239},
+                }, 200);
+              case '/wallet-api/api/payments/alipay/intents':
+                final body = options.data! as Map<String, Object?>;
+                expect(body['mode'], 'exact');
+                return _jsonBody({
+                  'ok': true,
+                  'order_no': 'AP123456',
+                  'payment_url': 'https://openapi.alipay.com/gateway.do?x=1',
+                  'amount_fen': 1390,
+                  'points_credit': 139,
+                }, 200);
+              case '/wallet-api/api/payments/alipay/orders/AP123456/check':
+                return _jsonBody({'ok': true, 'status': 'paid'}, 200);
+              default:
+                return _jsonBody({'ok': false}, 404);
+            }
+          }),
+        );
+
+        final plans = await api.fetchPlans();
+        expect(plans.length, 2);
+        expect(plans.first.code, 'lite_30d');
+        expect(plans.first.basePoints, 149);
+        expect(plans.last.featured, isTrue);
+
+        final balance = await api.fetchWalletBalance('ls2.tok');
+        expect(balance.paidBalance, 100);
+        expect(balance.bonusBalance, 20);
+
+        final quote = await api.quotePlan(
+          sessionToken: 'ls2.tok',
+          planCode: 'go_30d',
+          coupon: 'WELCOME20',
+        );
+        expect(quote.points, 239);
+        expect(quote.priceCny, closeTo(23.92, 0.001));
+
+        await api.purchasePlan(
+          sessionToken: 'ls2.tok',
+          planCode: 'go_30d',
+          coupon: 'WELCOME20',
+          reference: 'ref_1',
+          maxPoints: 239,
+        );
+
+        final order = await api.createAlipayExactOrder(
+          sessionToken: 'ls2.tok',
+          amountFen: 1390,
+          reference: 'ali_1',
+          planName: 'AI 主力卡',
+        );
+        expect(order.orderNo, 'AP123456');
+        expect(order.pointsCredit, 139);
+
+        final status = await api.checkAlipayOrder(
+          sessionToken: 'ls2.tok',
+          orderNo: 'AP123456',
+        );
+        expect(status, 'paid');
+
+        final badHostApi = LilycoApi(
+          dio: _mockDio(
+            (_) async => _jsonBody({
+              'ok': true,
+              'order_no': 'AP999',
+              'payment_url': 'https://evil.example/pay',
+            }, 200),
+          ),
+        );
+        expect(
+          () => badHostApi.createAlipayExactOrder(
+            sessionToken: 'ls2.tok',
+            amountFen: 100,
+            reference: 'ali_bad',
+            planName: 'Test',
+          ),
+          throwsA(
+            isA<LilycoApiException>().having(
+              (e) => e.code,
+              'code',
+              'E_BAD_PAYMENT_URL',
+            ),
+          ),
+        );
+      },
+    );
   });
 }
