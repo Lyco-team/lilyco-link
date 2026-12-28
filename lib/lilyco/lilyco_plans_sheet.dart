@@ -371,10 +371,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
             Expanded(
               child: TextFormField(
                 controller: _couponController,
-                decoration: InputDecoration(
-                  labelText: copy.couponLabel,
-                  hintText: copy.couponHint,
-                ),
+                decoration: InputDecoration(hintText: copy.couponHint),
               ),
             ),
             OutlinedButton(
