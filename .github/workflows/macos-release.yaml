@@ -29,7 +29,7 @@ env:
 jobs:
   build-macos:
     name: Build macOS (${{ matrix.arch }})
-    runs-on: ${{ matrix.arch == 'amd64' && 'macos-26-intel' || 'macos-15' }}
+    runs-on: ${{ matrix.arch == 'amd64' && 'macos-26-intel' || 'macos-26' }}
     strategy:
       max-parallel: 1
       fail-fast: false
