@@ -398,7 +398,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.textContaining('WXINAPP01'), findsOneWidget);
-      expect(find.text('我已付款 · 核对并入账积分'), findsOneWidget);
+      expect(find.text('我已付款 · 立即刷新余额'), findsOneWidget);
 
       await tester.tap(find.text('更换支付方式'));
       await tester.pumpAndSettle();
