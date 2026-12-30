@@ -144,8 +144,8 @@ String? _serverErrorMessage(Object? data) {
   final text = message.trim();
   return switch (payload['code']) {
     'E_SUB_NOT_FOUND' => '订阅链接无效或已重置，请重新导入订阅',
-    'E_SUB_QUOTA' || 'E_SUB_EXPIRED' =>
-      '$text\n续费 / 升级：${LilycoConfig.plansUrl}',
+    'E_SUB_QUOTA' ||
+    'E_SUB_EXPIRED' => '$text\n续费 / 升级：${LilycoConfig.plansUrl}',
     'E_SUB_PAUSED' => '$text\n恢复订阅：${LilycoConfig.portalUrl}#/home',
     'E_SUB_NOT_ACTIVE' => '$text\n选购套餐：${LilycoConfig.plansUrl}',
     _ => text,

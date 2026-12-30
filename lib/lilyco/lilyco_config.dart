@@ -70,8 +70,8 @@ class LilycoCopy {
   String get planQuotaExhausted => zh ? '流量已用尽' : 'Quota Exhausted';
   String get planExpiringSoon => zh ? '即将到期' : 'Expiring Soon';
   String get noPlanGuide => zh
-      ? '当前账号暂无可用流量套餐，请先前往官网开通套餐或充值钱包，再点“更新订阅”。'
-      : 'No active traffic plan yet. Activate a plan or top up, then tap Refresh.';
+      ? '当前账号暂无可用流量套餐，点击下方“开通套餐”即可在应用内微信扫码一步开通，付款后秒自动同步线路。'
+      : 'No active plan yet. Tap Plans to scan WeChat QR in-app and auto-sync.';
   String get expiredGuide => zh
       ? '您的套餐已到期，代理连接已限制使用。请先续费套餐，再点击“更新订阅”恢复加速。'
       : 'Your plan has expired and connections are paused. Renew first, then tap Refresh.';
@@ -108,14 +108,37 @@ class LilycoCopy {
   String get walletBalanceLabel => zh ? '钱包实付积分' : 'Paid Points';
   String get featuredTag => zh ? '主推爆款' : 'Popular';
   String get buyWithPoints => zh ? '用积分立即开通' : 'Activate with Points';
-  String get payWithAlipay => zh ? '支付宝一步直购' : '1-Step Alipay Checkout';
+  String get payWithWechatInApp => zh ? '微信应用内扫码直购' : 'WeChat QR In-App Pay';
+  String get payWithAlipay => zh ? '支付宝极速直购' : 'Alipay Checkout';
   String get openWebWechat => zh ? '网页微信扫码直购' : 'WeChat QR (Web)';
   String get checkPayment =>
       zh ? '我已付款 · 核对并自动开通' : 'I Paid · Verify & Activate';
+  String get checkTopUp => zh ? '我已付款 · 立即刷新余额' : 'I Paid · Refresh Balance';
   String get reopenAlipay => zh ? '重新打开支付宝收银台' : 'Open Alipay Checkout';
+  String get changePayMethod => zh ? '更换支付方式' : 'Change Payment';
   String get waitingPayment => zh
-      ? '正在等待支付宝付款确认（每 4 秒自动核对），付款后将自动开通套餐并同步线路…'
-      : 'Waiting for Alipay confirmation (auto-checks every 4s)…';
+      ? '正在等待支付宝付款确认（每 3 秒自动核对），付款后将自动开通套餐并同步线路…'
+      : 'Waiting for Alipay confirmation (auto-checks every 3s)…';
+  String get waitingWechatPayment => zh
+      ? '请用微信扫上方二维码付款（无需跳出应用，每 3 秒自动核对），付款后自动开通并同步线路！'
+      : 'Scan the WeChat QR above in-app (auto-checks every 3s) to activate!';
+  String get waitingWechatTopUp => zh
+      ? '请用微信扫上方二维码完成充值（每 3 秒自动核对），积分到账永不过期！'
+      : 'Scan the WeChat QR above to top up points (auto-checks every 3s).';
+  String get autoWelcomeApplied =>
+      zh ? '已自动为您套用新客 8 折码 WELCOME20' : 'Auto-applied 20% OFF (WELCOME20)';
+  String get plansTabLabel => zh ? '选购套餐' : 'Plans';
+  String get walletTabLabel => zh ? '钱包快充' : 'Top Up';
+  String get walletTopUpDesc => zh
+      ? '选择档位直接在应用内微信扫码充值（1 元 = 10 积分，全站通用永不过期），无需跳转浏览器。'
+      : 'Top up points in-app via WeChat QR (¥1 = 10 pts, never expires).';
+  String get topUpWithWechat => zh ? '微信应用内扫码充值' : 'Top Up with WeChat QR';
+  String get topUpSuccessNotice =>
+      zh ? '积分已到账，钱包余额已更新！' : 'Points credited and balance updated!';
+  String get guideDialogTitle => zh ? '3 步上手 Lilyco Link' : 'Quick Start Guide';
+  String get guideDialogBody => zh
+      ? '1. 点击首页「开通套餐」或「钱包充值」，直接在应用内微信扫码付款（免跳转浏览器）。\n2. 付款成功后 3 秒内自动开通套餐并同步最新节点。\n3. 回到首页点击中间大按钮即可一键加速，随时可在「切换节点」选择日/美/新线路。'
+      : '1. Tap Plans or Wallet to pay via in-app WeChat QR.\n2. Plan activates and syncs nodes within 3 seconds.\n3. Tap the big power button on Home to connect.';
   String get planActivatedNotice =>
       zh ? '套餐已开通并同步最新线路！' : 'Plan activated and subscription synced!';
   String get noPlansAvailable =>

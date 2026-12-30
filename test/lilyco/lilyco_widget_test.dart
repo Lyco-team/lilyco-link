@@ -300,7 +300,7 @@ void main() {
   );
 
   testWidgets(
-    'LilycoPlansSheet lists plans, applies WELCOME20 & shows 1-step checkout',
+    'LilycoPlansSheet auto-applies WELCOME20 & renders in-app WeChat QR',
     (tester) async {
       final stub = _stubApi((options) async {
         switch (options.path) {
@@ -345,6 +345,14 @@ void main() {
               'ok': true,
               'data': {'amount_fen': pts * 10, 'points': pts},
             }, 200);
+          case '/wallet-api/api/payments/wechat/intents':
+            return _json({
+              'ok': true,
+              'order_no': 'WXINAPP01',
+              'code_url': 'weixin://wxpay/bizpayurl?pr=INAPP001',
+              'amount_fen': 1890,
+              'points_credit': 189,
+            }, 200);
           default:
             return _json({'ok': true}, 200);
         }
@@ -374,11 +382,29 @@ void main() {
       expect(find.text('选购 AI 加速套餐'), findsOneWidget);
       expect(find.text('尝鲜体验卡'), findsOneWidget);
       expect(find.text('AI 主力卡'), findsOneWidget);
-      expect(find.text('支付宝一步直购 ¥24.90'), findsOneWidget);
+      expect(find.text('微信应用内扫码直购 ¥18.90'), findsOneWidget);
 
-      await tester.tap(find.text('一键领 8 折 WELCOME20'));
+      await tester.tap(find.text('微信应用内扫码直购 ¥18.90'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('WXINAPP01'), findsOneWidget);
+      expect(find.text('我已付款 · 核对并自动开通'), findsOneWidget);
+
+      await tester.tap(find.text('钱包快充'));
       await tester.pumpAndSettle();
-      expect(find.text('支付宝一步直购 ¥18.90'), findsOneWidget);
+      expect(find.text('微信应用内扫码充值 ¥20'), findsOneWidget);
+
+      await tester.tap(find.text('微信应用内扫码充值 ¥20'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('WXINAPP01'), findsOneWidget);
+      expect(find.text('我已付款 · 立即刷新余额'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('更换支付方式'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('更换支付方式'));
+      await tester.pumpAndSettle();
+      expect(find.text('微信应用内扫码充值 ¥20'), findsOneWidget);
     },
   );
 }

@@ -443,6 +443,29 @@ class LilycoAlipayOrder {
   final int pointsCredit;
 }
 
+class LilycoWechatOrder {
+  const LilycoWechatOrder({
+    required this.orderNo,
+    required this.codeUrl,
+    required this.amountFen,
+    required this.pointsCredit,
+  });
+
+  factory LilycoWechatOrder.fromJson(Map<String, Object?> json) {
+    return LilycoWechatOrder(
+      orderNo: _asString(json['order_no']),
+      codeUrl: _asString(json['code_url']),
+      amountFen: _asInt(json['amount_fen']),
+      pointsCredit: _asInt(json['points_credit']),
+    );
+  }
+
+  final String orderNo;
+  final String codeUrl;
+  final int amountFen;
+  final int pointsCredit;
+}
+
 int _asInt(Object? value) {
   if (value is int) return value;
   if (value is num) return value.toInt();

@@ -167,6 +167,53 @@ class LilycoApi {
     return (map['status'] ?? '').toString().trim();
   }
 
+  Future<LilycoWechatOrder> createWechatExactOrder({
+    required String sessionToken,
+    required int amountFen,
+    required String reference,
+    required String planName,
+  }) async {
+    final safeFen = amountFen < 100 ? 100 : amountFen;
+    final alignedFen = ((safeFen + 9) ~/ 10) * 10;
+    final response = await _post('/wallet-api/api/payments/wechat/intents', {
+      'product': 'points_topup',
+      'amount_fen': alignedFen,
+      'reference': reference.trim(),
+      'mode': 'exact',
+      'plan_name': planName.trim(),
+    }, token: sessionToken);
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '创建微信收款码失败');
+    }
+    final order = LilycoWechatOrder.fromJson(map);
+    if (order.orderNo.isEmpty ||
+        !order.codeUrl.startsWith('weixin://wxpay/bizpayurl?')) {
+      throw const LilycoApiException(
+        code: 'E_BAD_WECHAT_QR',
+        message: '微信返回了无效的收款二维码，请稍后重试',
+      );
+    }
+    return order;
+  }
+
+  Future<String> checkWechatOrder({
+    required String sessionToken,
+    required String orderNo,
+  }) async {
+    final encoded = Uri.encodeComponent(orderNo.trim());
+    final response = await _post(
+      '/wallet-api/api/payments/wechat/orders/$encoded/check',
+      const <String, Object?>{},
+      token: sessionToken,
+    );
+    final map = _requireMap(response);
+    if (map['ok'] != true || _isErrorStatus(response.statusCode)) {
+      throw _buildError(map, response.statusCode, '查询微信支付状态失败');
+    }
+    return (map['status'] ?? '').toString().trim();
+  }
+
   Future<Response<Object?>> _post(
     String path,
     Map<String, Object?> payload, {

@@ -367,7 +367,9 @@ class _PlanCard extends StatelessWidget {
           ),
         OutlinedButton(
           onPressed: () {
-            unawaited(dialogs.openUrl(LilycoConfig.walletUrl));
+            unawaited(
+              showLilycoPlansSheet(context, initialTab: LilycoSheetTab.wallet),
+            );
           },
           child: Text(copy.walletTopUp),
         ),
@@ -377,7 +379,12 @@ class _PlanCard extends StatelessWidget {
         ),
         TextButton(
           onPressed: () {
-            unawaited(dialogs.openUrl(LilycoConfig.setupUrl));
+            unawaited(
+              dialogs.showAlert(
+                title: copy.guideDialogTitle,
+                message: TextSpan(text: copy.guideDialogBody),
+              ),
+            );
           },
           child: Text(copy.setupGuide),
         ),
