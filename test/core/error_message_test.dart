@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/app_localizations.dart';
@@ -22,6 +24,7 @@ void main() {
     DioExceptionType type, {
     int? statusCode,
     Object? cause,
+    Object? data,
   }) {
     final options = RequestOptions(path: '/');
     return DioException(
@@ -30,7 +33,11 @@ void main() {
       error: cause,
       response: statusCode == null
           ? null
-          : Response<void>(requestOptions: options, statusCode: statusCode),
+          : Response<Object?>(
+              requestOptions: options,
+              statusCode: statusCode,
+              data: data,
+            ),
     );
   }
 
@@ -94,6 +101,43 @@ void main() {
         );
       });
     }
+  });
+
+  test('shows the subscription server message on HTTP errors', () {
+    final quota = dioError(
+      DioExceptionType.badResponse,
+      statusCode: 403,
+      data: Uint8List.fromList(
+        utf8.encode(
+          '{"ok":false,"code":"E_SUB_QUOTA","message":"流量已用尽，请升级或续费套餐"}',
+        ),
+      ),
+    );
+    expect(
+      networkErrorMessage(quota, appLocalizations),
+      '流量已用尽，请升级或续费套餐\n续费 / 升级：https://lilyco42.top/#/vpn/plans',
+    );
+    final paused = dioError(
+      DioExceptionType.badResponse,
+      statusCode: 403,
+      data: '{"ok":false,"code":"E_SUB_PAUSED","message":"订阅已暂停"}',
+    );
+    expect(
+      networkErrorMessage(paused, appLocalizations),
+      '订阅已暂停\n恢复订阅：https://lilyco42.top/#/home',
+    );
+  });
+
+  test('falls back to the HTTP status when the error body is not JSON', () {
+    final error = dioError(
+      DioExceptionType.badResponse,
+      statusCode: 403,
+      data: Uint8List.fromList(utf8.encode('<html>blocked</html>')),
+    );
+    expect(
+      networkErrorMessage(error, appLocalizations),
+      appLocalizations.networkAccessDeniedError(403),
+    );
   });
 
   test('keeps the detail of an unclassified Dio failure', () {

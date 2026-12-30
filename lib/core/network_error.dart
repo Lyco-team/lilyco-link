@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:fl_clash/common/webdav.dart';
 import 'package:fl_clash/l10n/l10n.dart';
+import 'package:fl_clash/lilyco/lilyco_config.dart';
 
 import 'api/errors.dart';
 
@@ -24,9 +26,8 @@ final class _Failure {
 
   const _Failure(this.kind, {this.detail}) : statusCode = null;
 
-  const _Failure.httpStatus(int this.statusCode)
-    : kind = _Kind.httpStatus,
-      detail = null;
+  const _Failure.httpStatus(int this.statusCode, {this.detail})
+    : kind = _Kind.httpStatus;
 }
 
 String? networkErrorMessage(Object error, AppLocalizations appLocalizations) {
@@ -61,7 +62,10 @@ _Failure _fromDio(DioException error) {
     case DioExceptionType.badResponse:
       final statusCode = error.response?.statusCode;
       return statusCode != null
-          ? _Failure.httpStatus(statusCode)
+          ? _Failure.httpStatus(
+              statusCode,
+              detail: _serverErrorMessage(error.response?.data),
+            )
           : const _Failure(_Kind.unknown);
     case DioExceptionType.connectionError || DioExceptionType.unknown:
       return _fromTransport(error.error) ??
@@ -116,6 +120,38 @@ _Failure? _fromCore(CoreMethodException error) {
   };
 }
 
+String? _serverErrorMessage(Object? data) {
+  var payload = data;
+  if (payload is List<int>) {
+    try {
+      payload = utf8.decode(payload, allowMalformed: true);
+    } catch (_) {
+      return null;
+    }
+  }
+  if (payload is String) {
+    final text = payload.trim();
+    if (!text.startsWith('{')) return null;
+    try {
+      payload = jsonDecode(text);
+    } catch (_) {
+      return null;
+    }
+  }
+  if (payload is! Map) return null;
+  final message = payload['message'];
+  if (message is! String || message.trim().isEmpty) return null;
+  final text = message.trim();
+  return switch (payload['code']) {
+    'E_SUB_NOT_FOUND' => '订阅链接无效或已重置，请重新导入订阅',
+    'E_SUB_QUOTA' || 'E_SUB_EXPIRED' =>
+      '$text\n续费 / 升级：${LilycoConfig.plansUrl}',
+    'E_SUB_PAUSED' => '$text\n恢复订阅：${LilycoConfig.portalUrl}#/home',
+    'E_SUB_NOT_ACTIVE' => '$text\n选购套餐：${LilycoConfig.plansUrl}',
+    _ => text,
+  };
+}
+
 String _messageOf(_Failure failure, AppLocalizations appLocalizations) {
   return switch (failure.kind) {
     _Kind.timeout => appLocalizations.networkTimeoutError,
@@ -123,10 +159,10 @@ String _messageOf(_Failure failure, AppLocalizations appLocalizations) {
     _Kind.connection => appLocalizations.networkConnectionError,
     _Kind.tls => appLocalizations.networkTlsError,
     _Kind.cancelled => appLocalizations.networkCancelledError,
-    _Kind.httpStatus => _httpStatusMessage(
-      failure.statusCode ?? 0,
-      appLocalizations,
-    ),
+    _Kind.httpStatus => switch (failure.detail) {
+      final detail? when detail.isNotEmpty => detail,
+      _ => _httpStatusMessage(failure.statusCode ?? 0, appLocalizations),
+    },
     _Kind.unknown => switch (failure.detail) {
       final detail? when detail.isNotEmpty =>
         appLocalizations.networkRequestFailed(detail),
