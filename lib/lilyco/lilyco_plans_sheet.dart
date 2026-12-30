@@ -73,8 +73,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
 
   String get _token => ref.read(lilycoControllerProvider).sessionToken;
   LilycoApi get _api => ref.read(lilycoApiProvider);
-  bool get _hasPendingOrder =>
-      _pendingWechat != null || _pendingAlipay != null;
+  bool get _hasPendingOrder => _pendingWechat != null || _pendingAlipay != null;
 
   Future<void> _loadData() async {
     setState(() {
@@ -543,6 +542,46 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
     );
   }
 
+  void _tapTopUpWechat() {
+    unawaited(
+      _startWechatInApp(
+        amountFen: _selectedTopUpFen,
+        label: '钱包快充',
+        forTopUp: true,
+      ),
+    );
+  }
+
+  void _tapTopUpAlipay() {
+    unawaited(
+      _startAlipayDirect(
+        amountFen: _selectedTopUpFen,
+        label: '钱包快充',
+        forTopUp: true,
+      ),
+    );
+  }
+
+  void _tapPlanWechat(LilycoPlan plan, int shortfallFen) {
+    unawaited(
+      _startWechatInApp(
+        amountFen: shortfallFen,
+        label: plan.name,
+        forTopUp: false,
+      ),
+    );
+  }
+
+  void _tapPlanAlipay(LilycoPlan plan, int shortfallFen) {
+    unawaited(
+      _startAlipayDirect(
+        amountFen: shortfallFen,
+        label: plan.name,
+        forTopUp: false,
+      ),
+    );
+  }
+
   Widget _buildWalletBody(BuildContext context, LilycoCopy copy) {
     final colors = context.colorScheme;
     final selectedYuan = (_selectedTopUpFen / 100.0).toStringAsFixed(0);
@@ -565,8 +604,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final fen in _topUpTiersFen)
-                  _buildTopUpChip(context, fen),
+                for (final fen in _topUpTiersFen) _buildTopUpChip(context, fen),
               ],
             ),
           if (_error != null) _buildMessage(context, _error!, isError: true),
@@ -590,27 +628,11 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
             ),
           ] else ...[
             FilledButton(
-              onPressed: _busy
-                  ? null
-                  : () => unawaited(
-                      _startWechatInApp(
-                        amountFen: _selectedTopUpFen,
-                        label: '钱包快充',
-                        forTopUp: true,
-                      ),
-                    ),
+              onPressed: _busy ? null : _tapTopUpWechat,
               child: Text('${copy.topUpWithWechat} ¥$selectedYuan'),
             ),
             OutlinedButton(
-              onPressed: _busy
-                  ? null
-                  : () => unawaited(
-                      _startAlipayDirect(
-                        amountFen: _selectedTopUpFen,
-                        label: '钱包快充',
-                        forTopUp: true,
-                      ),
-                    ),
+              onPressed: _busy ? null : _tapTopUpAlipay,
               child: Text('${copy.payWithAlipay} ¥$selectedYuan'),
             ),
           ],
@@ -838,27 +860,11 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
           )
         else ...[
           FilledButton(
-            onPressed: _busy
-                ? null
-                : () => unawaited(
-                    _startWechatInApp(
-                      amountFen: shortfallFen,
-                      label: plan.name,
-                      forTopUp: false,
-                    ),
-                  ),
+            onPressed: _busy ? null : () => _tapPlanWechat(plan, shortfallFen),
             child: Text('${copy.payWithWechatInApp} ¥$payYuan'),
           ),
           OutlinedButton(
-            onPressed: _busy
-                ? null
-                : () => unawaited(
-                    _startAlipayDirect(
-                      amountFen: shortfallFen,
-                      label: plan.name,
-                      forTopUp: false,
-                    ),
-                  ),
+            onPressed: _busy ? null : () => _tapPlanAlipay(plan, shortfallFen),
             child: Text('${copy.payWithAlipay} ¥$payYuan'),
           ),
         ],
