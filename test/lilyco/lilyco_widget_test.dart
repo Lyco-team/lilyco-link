@@ -400,6 +400,8 @@ void main() {
       expect(find.textContaining('WXINAPP01'), findsOneWidget);
       expect(find.text('我已付款 · 立即刷新余额'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('更换支付方式'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('更换支付方式'));
       await tester.pumpAndSettle();
       expect(find.text('微信应用内扫码充值 ¥20'), findsOneWidget);
