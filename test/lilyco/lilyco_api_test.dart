@@ -373,6 +373,18 @@ void main() {
                 }, 200);
               case '/wallet-api/api/payments/alipay/orders/AP123456/check':
                 return _jsonBody({'ok': true, 'status': 'paid'}, 200);
+              case '/wallet-api/api/payments/wechat/intents':
+                final body = options.data! as Map<String, Object?>;
+                expect(body['mode'], 'exact');
+                return _jsonBody({
+                  'ok': true,
+                  'order_no': 'WX123456',
+                  'code_url': 'weixin://wxpay/bizpayurl?pr=TESTQR01',
+                  'amount_fen': 1890,
+                  'points_credit': 189,
+                }, 200);
+              case '/wallet-api/api/payments/wechat/orders/WX123456/check':
+                return _jsonBody({'ok': true, 'status': 'paid'}, 200);
               default:
                 return _jsonBody({'ok': false}, 404);
             }
@@ -419,6 +431,47 @@ void main() {
           orderNo: 'AP123456',
         );
         expect(status, 'paid');
+
+        final wxOrder = await api.createWechatExactOrder(
+          sessionToken: 'ls2.tok',
+          amountFen: 1890,
+          reference: 'wx_1',
+          planName: 'AI 主力卡',
+        );
+        expect(wxOrder.orderNo, 'WX123456');
+        expect(wxOrder.codeUrl, startsWith('weixin://wxpay/bizpayurl?'));
+        expect(wxOrder.pointsCredit, 189);
+
+        final wxStatus = await api.checkWechatOrder(
+          sessionToken: 'ls2.tok',
+          orderNo: 'WX123456',
+        );
+        expect(wxStatus, 'paid');
+
+        final badWxApi = LilycoApi(
+          dio: _mockDio(
+            (_) async => _jsonBody({
+              'ok': true,
+              'order_no': 'WX999',
+              'code_url': 'https://evil.example/qr',
+            }, 200),
+          ),
+        );
+        expect(
+          () => badWxApi.createWechatExactOrder(
+            sessionToken: 'ls2.tok',
+            amountFen: 100,
+            reference: 'wx_bad',
+            planName: 'Test',
+          ),
+          throwsA(
+            isA<LilycoApiException>().having(
+              (e) => e.code,
+              'code',
+              'E_BAD_WECHAT_QR',
+            ),
+          ),
+        );
 
         final badHostApi = LilycoApi(
           dio: _mockDio(
