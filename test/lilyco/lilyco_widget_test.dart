@@ -393,6 +393,16 @@ void main() {
       await tester.tap(find.text('钱包快充'));
       await tester.pumpAndSettle();
       expect(find.text('微信应用内扫码充值 ¥20'), findsOneWidget);
+
+      await tester.tap(find.text('微信应用内扫码充值 ¥20'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.textContaining('WXINAPP01'), findsOneWidget);
+      expect(find.text('我已付款 · 核对并入账积分'), findsOneWidget);
+
+      await tester.tap(find.text('更换支付方式'));
+      await tester.pumpAndSettle();
+      expect(find.text('微信应用内扫码充值 ¥20'), findsOneWidget);
     },
   );
 }

@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:fl_clash/common/common.dart';
 import 'package:fl_clash/ui/icons/icons.dart';
-import 'package:fl_clash/ui/qr_code.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +12,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'lilyco_api.dart';
 import 'lilyco_config.dart';
 import 'lilyco_models.dart';
+import 'lilyco_plans_widgets.dart';
 import 'lilyco_state.dart';
 
 enum LilycoSheetTab { plans, wallet }
@@ -180,6 +180,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
   }
 
   Future<void> _applyCoupon(String code) async {
+    if (_busy) return;
     final clean = code.trim().toUpperCase();
     _couponController.text = clean;
     final plan = _selected;
@@ -189,6 +190,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
   }
 
   void _applyWelcomeCoupon() {
+    if (_busy) return;
     unawaited(_applyCoupon(LilycoConfig.defaultCouponCode));
   }
 
@@ -202,6 +204,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
   }
 
   void _clearPendingOrder() {
+    if (_busy) return;
     _pollTimer?.cancel();
     setState(() {
       _pendingWechat = null;
@@ -215,7 +218,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
   Future<void> _completePurchase() async {
     final plan = _selected;
     final quote = _quote;
-    if (plan == null || quote == null || _token.isEmpty) return;
+    if (plan == null || quote == null || _token.isEmpty || _busy) return;
     if (_purchaseRef.isEmpty) _purchaseRef = _nextReference('link_');
     setState(() {
       _busy = true;
@@ -282,7 +285,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
     required String label,
     required bool forTopUp,
   }) async {
-    if (_token.isEmpty) return;
+    if (_token.isEmpty || _busy) return;
     final copy = LilycoCopy.of(context);
     final waitMsg = forTopUp
         ? copy.waitingWechatTopUp
@@ -341,7 +344,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
     required String label,
     required bool forTopUp,
   }) async {
-    if (_token.isEmpty) return;
+    if (_token.isEmpty || _busy) return;
     final waitingMsg = LilycoCopy.of(context).waitingPayment;
     setState(() {
       _busy = true;
@@ -407,6 +410,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
         if (_pendingForTopUp) {
           await _finishTopUp();
         } else {
+          setState(() => _busy = false);
           await _completePurchase();
         }
         return;
@@ -428,6 +432,46 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
     }
   }
 
+  void _tapTopUpWechat() {
+    unawaited(
+      _startWechatInApp(
+        amountFen: _selectedTopUpFen,
+        label: '钱包快充',
+        forTopUp: true,
+      ),
+    );
+  }
+
+  void _tapTopUpAlipay() {
+    unawaited(
+      _startAlipayDirect(
+        amountFen: _selectedTopUpFen,
+        label: '钱包快充',
+        forTopUp: true,
+      ),
+    );
+  }
+
+  void _tapPlanWechat(LilycoPlan plan, int shortfallFen) {
+    unawaited(
+      _startWechatInApp(
+        amountFen: shortfallFen,
+        label: plan.name,
+        forTopUp: false,
+      ),
+    );
+  }
+
+  void _tapPlanAlipay(LilycoPlan plan, int shortfallFen) {
+    unawaited(
+      _startAlipayDirect(
+        amountFen: shortfallFen,
+        label: plan.name,
+        forTopUp: false,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final copy = LilycoCopy.of(context);
@@ -447,7 +491,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
                 ],
                 value: _tab,
                 onChanged: (next) {
-                  if (next == _tab) return;
+                  if (next == _tab || _busy) return;
                   _clearPendingOrder();
                   setState(() => _tab = next);
                 },
@@ -528,56 +572,26 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
         spacing: 12,
         children: [
           if (_pendingWechat != null && !_pendingForTopUp)
-            _buildWechatQrCard(context, copy, _pendingWechat!)
+            LilycoWechatQrCard(order: _pendingWechat!)
           else ...[
             _buildCouponBar(context, copy),
-            for (final plan in _plans) _buildPlanTile(context, copy, plan),
+            for (final plan in _plans)
+              LilycoPlanTile(
+                plan: plan,
+                copy: copy,
+                selected: _selected?.code == plan.code,
+                onTap: () {
+                  if (_busy) return;
+                  unawaited(_refreshQuote(plan, _appliedCoupon));
+                },
+              ),
           ],
-          if (_error != null) _buildMessage(context, _error!, isError: true),
-          if (_notice != null) _buildMessage(context, _notice!, isError: false),
+          if (_error != null) LilycoSheetBanner(text: _error!, isError: true),
+          if (_notice != null)
+            LilycoSheetBanner(text: _notice!, isError: false),
           if (_selected != null && _quote != null)
             _buildCheckoutFooter(context, copy, _selected!, _quote!),
         ],
-      ),
-    );
-  }
-
-  void _tapTopUpWechat() {
-    unawaited(
-      _startWechatInApp(
-        amountFen: _selectedTopUpFen,
-        label: '钱包快充',
-        forTopUp: true,
-      ),
-    );
-  }
-
-  void _tapTopUpAlipay() {
-    unawaited(
-      _startAlipayDirect(
-        amountFen: _selectedTopUpFen,
-        label: '钱包快充',
-        forTopUp: true,
-      ),
-    );
-  }
-
-  void _tapPlanWechat(LilycoPlan plan, int shortfallFen) {
-    unawaited(
-      _startWechatInApp(
-        amountFen: shortfallFen,
-        label: plan.name,
-        forTopUp: false,
-      ),
-    );
-  }
-
-  void _tapPlanAlipay(LilycoPlan plan, int shortfallFen) {
-    unawaited(
-      _startAlipayDirect(
-        amountFen: shortfallFen,
-        label: plan.name,
-        forTopUp: false,
       ),
     );
   }
@@ -598,122 +612,59 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
                 .copyWith(color: colors.onSurfaceVariant),
           ),
           if (_pendingWechat != null && _pendingForTopUp)
-            _buildWechatQrCard(context, copy, _pendingWechat!)
+            LilycoWechatQrCard(order: _pendingWechat!)
           else
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                for (final fen in _topUpTiersFen) _buildTopUpChip(context, fen),
+                for (final fen in _topUpTiersFen)
+                  LilycoTopUpChip(
+                    fen: fen,
+                    selected: _selectedTopUpFen == fen,
+                    onTap: () {
+                      if (_busy) return;
+                      setState(() => _selectedTopUpFen = fen);
+                    },
+                  ),
               ],
             ),
-          if (_error != null) _buildMessage(context, _error!, isError: true),
-          if (_notice != null) _buildMessage(context, _notice!, isError: false),
-          if (_hasPendingOrder && _pendingForTopUp) ...[
+          if (_error != null) LilycoSheetBanner(text: _error!, isError: true),
+          if (_notice != null)
+            LilycoSheetBanner(text: _notice!, isError: false),
+          if (_busy)
+            const LilycoBusyBar(key: ValueKey('wallet-busy'), label: '正在处理支付…')
+          else if (_hasPendingOrder && _pendingForTopUp) ...[
             FilledButton(
-              onPressed: _busy
-                  ? null
-                  : () => unawaited(_checkPendingOrder(manual: true)),
+              key: const ValueKey('wallet-check-pay'),
+              onPressed: () => unawaited(_checkPendingOrder(manual: true)),
               child: Text(copy.checkTopUp),
             ),
             if (_pendingAlipay != null)
               OutlinedButton(
+                key: const ValueKey('wallet-reopen-alipay'),
                 onPressed: () =>
                     unawaited(_openAlipayCheckout(_pendingAlipay!.paymentUrl)),
                 child: Text(copy.reopenAlipay),
               ),
             TextButton(
-              onPressed: _busy ? null : _clearPendingOrder,
+              key: const ValueKey('wallet-change-pay'),
+              onPressed: _clearPendingOrder,
               child: Text(copy.changePayMethod),
             ),
           ] else ...[
             FilledButton(
-              onPressed: _busy ? null : _tapTopUpWechat,
+              key: const ValueKey('wallet-wechat-pay'),
+              onPressed: _tapTopUpWechat,
               child: Text('${copy.topUpWithWechat} ¥$selectedYuan'),
             ),
             OutlinedButton(
-              onPressed: _busy ? null : _tapTopUpAlipay,
+              key: const ValueKey('wallet-alipay-pay'),
+              onPressed: _tapTopUpAlipay,
               child: Text('${copy.payWithAlipay} ¥$selectedYuan'),
             ),
           ],
         ],
-      ),
-    );
-  }
-
-  Widget _buildTopUpChip(BuildContext context, int fen) {
-    final colors = context.colorScheme;
-    final selected = _selectedTopUpFen == fen;
-    final yuan = fen ~/ 100;
-    final pts = yuan * 10;
-    return PressSurface(
-      fill: selected
-          ? colors.primaryContainer.withValues(alpha: 0.5)
-          : colors.surfaceContainerLow,
-      shape: AppShape.lg.copyWith(
-        side: BorderSide(
-          color: selected ? colors.primary : colors.outlineVariant,
-          width: selected ? 1.8 : 1.0,
-        ),
-      ),
-      onPressed: _busy ? null : () => setState(() => _selectedTopUpFen = fen),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 2,
-          children: [
-            Text(
-              '¥$yuan',
-              style: AppTextStyle.subheadline
-                  .of(context, emphasized: true)
-                  .copyWith(color: colors.primary),
-            ),
-            Text(
-              '$pts 积分',
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .copyWith(color: colors.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWechatQrCard(
-    BuildContext context,
-    LilycoCopy copy,
-    LilycoWechatOrder order,
-  ) {
-    final colors = context.colorScheme;
-    final yuan = (order.amountFen / 100.0).toStringAsFixed(2);
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: colors.surfaceContainerLow,
-        shape: AppShape.xl.copyWith(
-          side: BorderSide(color: colors.primary.withValues(alpha: 0.4)),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          spacing: 12,
-          children: [
-            Text(
-              '微信扫一扫 · ¥$yuan（到账 ${order.pointsCredit} 积分）',
-              textAlign: TextAlign.center,
-              style: AppTextStyle.subheadline.of(context, emphasized: true),
-            ),
-            QrCodeView(data: order.codeUrl, size: 220),
-            Text(
-              '订单号：${order.orderNo}',
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .copyWith(color: colors.onSurfaceVariant),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -733,9 +684,8 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
               ),
             ),
             OutlinedButton(
-              onPressed: _busy
-                  ? null
-                  : () => unawaited(_applyCoupon(_couponController.text)),
+              key: const ValueKey('coupon-apply'),
+              onPressed: () => unawaited(_applyCoupon(_couponController.text)),
               child: Text(copy.applyCoupon),
             ),
           ],
@@ -744,80 +694,12 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: _busy ? null : _applyWelcomeCoupon,
+              key: const ValueKey('coupon-welcome20'),
+              onPressed: _applyWelcomeCoupon,
               child: Text(copy.applyWelcome20),
             ),
           ),
       ],
-    );
-  }
-
-  Widget _buildPlanTile(
-    BuildContext context,
-    LilycoCopy copy,
-    LilycoPlan plan,
-  ) {
-    final colors = context.colorScheme;
-    final isSelected = _selected?.code == plan.code;
-    final priceText = plan.priceCny == plan.priceCny.roundToDouble()
-        ? '¥${plan.priceCny.toInt()}'
-        : '¥${plan.priceCny.toStringAsFixed(1)}';
-    return PressSurface(
-      fill: isSelected
-          ? colors.primaryContainer.withValues(alpha: 0.45)
-          : colors.surfaceContainerLow,
-      shape: AppShape.xl.copyWith(
-        side: BorderSide(
-          color: isSelected ? colors.primary : colors.outlineVariant,
-          width: isSelected ? 1.8 : 1.0,
-        ),
-      ),
-      onPressed: _busy
-          ? null
-          : () => unawaited(_refreshQuote(plan, _appliedCoupon)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          spacing: 6,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    plan.name,
-                    style: AppTextStyle.subheadline.of(
-                      context,
-                      emphasized: true,
-                    ),
-                  ),
-                ),
-                Text(
-                  '$priceText / ${plan.durationDays}天',
-                  style: AppTextStyle.subheadline
-                      .of(context, emphasized: true)
-                      .copyWith(color: colors.primary),
-                ),
-              ],
-            ),
-            Text(
-              '${plan.trafficGb} GB · ${plan.speedLimitMbps} Mbps'
-              '${plan.featured ? ' · ${copy.featuredTag}' : ''}',
-              style: AppTextStyle.caption1
-                  .of(context)
-                  .copyWith(color: colors.onSurfaceVariant),
-            ),
-            if (plan.tagline.isNotEmpty)
-              Text(
-                plan.tagline,
-                style: AppTextStyle.caption1
-                    .of(context)
-                    .copyWith(color: colors.onSurfaceVariant),
-              ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -836,66 +718,45 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        if (_hasPendingOrder && !_pendingForTopUp) ...[
+        if (_busy)
+          const LilycoBusyBar(key: ValueKey('plan-busy'), label: '正在生成订单…')
+        else if (_hasPendingOrder && !_pendingForTopUp) ...[
           FilledButton(
-            onPressed: _busy
-                ? null
-                : () => unawaited(_checkPendingOrder(manual: true)),
+            key: const ValueKey('plan-check-pay'),
+            onPressed: () => unawaited(_checkPendingOrder(manual: true)),
             child: Text(copy.checkPayment),
           ),
           if (_pendingAlipay != null)
             OutlinedButton(
+              key: const ValueKey('plan-reopen-alipay'),
               onPressed: () =>
                   unawaited(_openAlipayCheckout(_pendingAlipay!.paymentUrl)),
               child: Text(copy.reopenAlipay),
             ),
           TextButton(
-            onPressed: _busy ? null : _clearPendingOrder,
+            key: const ValueKey('plan-change-pay'),
+            onPressed: _clearPendingOrder,
             child: Text(copy.changePayMethod),
           ),
         ] else if (enoughPoints)
           FilledButton(
-            onPressed: _busy ? null : () => unawaited(_completePurchase()),
+            key: const ValueKey('plan-buy-points'),
+            onPressed: () => unawaited(_completePurchase()),
             child: Text('${copy.buyWithPoints}（${quote.points} 积分）'),
           )
         else ...[
           FilledButton(
-            onPressed: _busy ? null : () => _tapPlanWechat(plan, shortfallFen),
+            key: const ValueKey('plan-wechat-pay'),
+            onPressed: () => _tapPlanWechat(plan, shortfallFen),
             child: Text('${copy.payWithWechatInApp} ¥$payYuan'),
           ),
           OutlinedButton(
-            onPressed: _busy ? null : () => _tapPlanAlipay(plan, shortfallFen),
+            key: const ValueKey('plan-alipay-pay'),
+            onPressed: () => _tapPlanAlipay(plan, shortfallFen),
             child: Text('${copy.payWithAlipay} ¥$payYuan'),
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildMessage(
-    BuildContext context,
-    String text, {
-    required bool isError,
-  }) {
-    final colors = context.colorScheme;
-    return DecoratedBox(
-      decoration: ShapeDecoration(
-        color: isError ? colors.errorContainer : colors.primaryContainer,
-        shape: AppShape.md,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Text(
-          text,
-          style: AppTextStyle.footnote
-              .of(context)
-              .copyWith(
-                color: isError
-                    ? colors.onErrorContainer
-                    : colors.onPrimaryContainer,
-              ),
-        ),
-      ),
     );
   }
 }
