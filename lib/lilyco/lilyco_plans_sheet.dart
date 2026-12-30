@@ -189,6 +189,10 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
     }
   }
 
+  void _applyWelcomeCoupon() {
+    unawaited(_applyCoupon(LilycoConfig.defaultCouponCode));
+  }
+
   String _nextReference(String prefix) {
     final rand = Random.secure();
     final buf = StringBuffer(prefix);
@@ -718,9 +722,7 @@ class _LilycoPlansSheetState extends ConsumerState<LilycoPlansSheet> {
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => unawaited(_applyCoupon(LilycoConfig.defaultCouponCode)),
+              onPressed: _busy ? null : _applyWelcomeCoupon,
               child: Text(copy.applyWelcome20),
             ),
           ),

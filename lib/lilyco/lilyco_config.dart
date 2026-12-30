@@ -108,8 +108,7 @@ class LilycoCopy {
   String get walletBalanceLabel => zh ? '钱包实付积分' : 'Paid Points';
   String get featuredTag => zh ? '主推爆款' : 'Popular';
   String get buyWithPoints => zh ? '用积分立即开通' : 'Activate with Points';
-  String get payWithWechatInApp =>
-      zh ? '微信应用内扫码直购' : 'WeChat QR In-App Pay';
+  String get payWithWechatInApp => zh ? '微信应用内扫码直购' : 'WeChat QR In-App Pay';
   String get payWithAlipay => zh ? '支付宝极速直购' : 'Alipay Checkout';
   String get openWebWechat => zh ? '网页微信扫码直购' : 'WeChat QR (Web)';
   String get checkPayment =>
@@ -133,19 +132,13 @@ class LilycoCopy {
   String get walletTopUpDesc => zh
       ? '选择档位直接在应用内微信扫码充值（1 元 = 10 积分，全站通用永不过期），无需跳转浏览器。'
       : 'Top up points in-app via WeChat QR (¥1 = 10 pts, never expires).';
-  String get topUpWithWechat =>
-      zh ? '微信应用内扫码充值' : 'Top Up with WeChat QR';
+  String get topUpWithWechat => zh ? '微信应用内扫码充值' : 'Top Up with WeChat QR';
   String get topUpSuccessNotice =>
       zh ? '积分已到账，钱包余额已更新！' : 'Points credited and balance updated!';
-  String get guideDialogTitle =>
-      zh ? '3 步上手 Lilyco Link' : 'Quick Start Guide';
+  String get guideDialogTitle => zh ? '3 步上手 Lilyco Link' : 'Quick Start Guide';
   String get guideDialogBody => zh
-      ? '1. 点击首页「开通套餐」或「钱包充值」，直接在应用内微信扫码付款（免跳转浏览器）。\n'
-            '2. 付款成功后 3 秒内自动开通套餐并同步最新节点。\n'
-            '3. 回到首页点击中间大按钮即可一键加速，随时可在「切换节点」选择日/美/新线路。'
-      : '1. Tap Plans or Wallet to pay via in-app WeChat QR without leaving the app.\n'
-            '2. Your plan activates and syncs nodes automatically within 3 seconds.\n'
-            '3. Tap the big power button on Home to connect immediately.';
+      ? '1. 点击首页「开通套餐」或「钱包充值」，直接在应用内微信扫码付款（免跳转浏览器）。\n2. 付款成功后 3 秒内自动开通套餐并同步最新节点。\n3. 回到首页点击中间大按钮即可一键加速，随时可在「切换节点」选择日/美/新线路。'
+      : '1. Tap Plans or Wallet to pay via in-app WeChat QR.\n2. Plan activates and syncs nodes within 3 seconds.\n3. Tap the big power button on Home to connect.';
   String get planActivatedNotice =>
       zh ? '套餐已开通并同步最新线路！' : 'Plan activated and subscription synced!';
   String get noPlansAvailable =>
